@@ -10,6 +10,11 @@
 
 import { MIN_SCALE, MAX_SCALE } from './board.js';
 
+/** 押されたキーが文字 ch か（キーの位置と文字の両方で判定。Shift で大文字になっても同じ） */
+export function isKey(e, ch) {
+  return e.code === `Key${ch.toUpperCase()}` || (e.key || '').toLowerCase() === ch.toLowerCase();
+}
+
 const DRAG_THRESHOLD = 4; // これ以上動いたらドラッグとみなす（画面上の px）
 
 export function setupInput(board, { onContextMenu, onPointerDownAnywhere }) {
@@ -275,11 +280,11 @@ export function setupInput(board, { onContextMenu, onPointerDownAnywhere }) {
     if (e.target instanceof HTMLInputElement || document.body.classList.contains("modal")) return;
     const ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'Alt') e.preventDefault(); // Firefox でメニューバーが出るのを防ぐ
-    if (e.code === 'KeyZ' && !ctrl && !e.altKey) {
+    if (isKey(e, 'Z') && !ctrl && !e.altKey) {
       zHeld = true;
       return;
     }
-    if (ctrl && e.code === 'KeyA') {
+    if (ctrl && isKey(e, 'A')) {
       e.preventDefault();
       board.selectAll();
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -298,7 +303,7 @@ export function setupInput(board, { onContextMenu, onPointerDownAnywhere }) {
     }
   });
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'KeyZ') zHeld = false;
+    if (isKey(e, 'Z')) zHeld = false;
   });
   window.addEventListener('blur', () => {
     zHeld = false;

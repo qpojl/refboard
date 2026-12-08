@@ -1,9 +1,10 @@
 // アプリの入口：ボードを作り、保存・元に戻す・書き出しと、画面の部品（メニュー・ツールバーなど）をつなぐ。
 import { Board } from './board.js';
-import { setupInput } from './input.js';
+import { setupInput, isKey } from './input.js';
 import { addImageFiles, placeEntries } from './images.js';
 import { History } from './history.js';
 import { getBoard, getBlob, putBoard, putBlobs, deleteUnusedBlobs, requestPersist } from './storage.js';
+import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy } from './clipboard.js';
 import { buildBoardFile, parseBoardFile, exportFileName, FILE_EXT } from './boardfile.js';
 
 // スマホ・タブレット（指で操作する端末）かどうか
@@ -270,19 +271,39 @@ window.addEventListener('drop', (e) => {
   else toast('画像ファイルをドロップしてください（Web ページの画像は、いったん保存してから）');
 });
 
+// ===== コピー =====
+async function copyImages() {
+  if (board.selected.size === 0) return;
+  const { count, system } = await copySelection(board);
+  if (system) toast(count > 1 ? `${count} 枚をコピーしました（他のアプリには一番手前の1枚が貼り付けられます）` : 'コピーしました');
+  else toast('コピーしました（このブラウザでは、他のアプリへの貼り付けはできません）', 4000);
+}
+
+/** 貼り付ける。このアプリでコピーした画像なら、元のファイルのまま並びも保って貼り付ける */
+async function pasteFiles(files, at) {
+  if (await isOwnCopy(files)) {
+    await pasteOwnCopy(board, at);
+    return;
+  }
+  if (files.length) addFiles(files, at);
+  else toast('クリップボードに画像がありません');
+}
+
 // 貼り付け Ctrl+V（PC）
 window.addEventListener('paste', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
   const files = [...(e.clipboardData?.files || [])];
-  if (files.length === 0) return;
+  if (files.length === 0 && !hasOwnCopy()) return;
   e.preventDefault();
-  addFiles(files, input.getLastMouse() || screenCenter());
+  pasteFiles(files, input.getLastMouse() || screenCenter());
 });
 
 // メニューの「貼り付け」：クリップボードを直接読む（ブラウザが許可を求めることがある）
 async function pasteFromMenu(at) {
+  let files;
   try {
     const items = await navigator.clipboard.read();
-    const files = [];
+    files = [];
     for (const item of items) {
       const type = item.types.find((t) => t.startsWith('image/'));
       if (type) {
@@ -290,11 +311,13 @@ async function pasteFromMenu(at) {
         files.push(new File([blob], '貼り付け画像', { type: blob.type }));
       }
     }
-    if (files.length) addFiles(files, at);
-    else toast('クリップボードに画像がありません');
   } catch {
+    // クリップボードを読めなくても、このアプリでコピーした画像があればそれを貼り付ける
+    if (hasOwnCopy()) return pasteOwnCopy(board, at);
     toast(touch ? 'クリップボードの画像を読み取れませんでした' : 'Ctrl+V で貼り付けてください');
+    return;
   }
+  pasteFiles(files, at);
 }
 
 // ===== 書き出し =====
@@ -458,6 +481,9 @@ function run(act) {
     case 'add':
       fileInput.click();
       break;
+    case 'copy':
+      copyImages();
+      break;
     case 'paste':
       pasteFromMenu(menuAt || screenCenter());
       break;
@@ -549,11 +575,14 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   const ctrl = e.ctrlKey || e.metaKey;
-  if (ctrl && e.code === 'KeyZ') {
+  if (ctrl && isKey(e, 'Z')) {
     e.preventDefault();
     if (e.shiftKey) redo();
     else undo();
-  } else if (ctrl && e.code === 'KeyS') {
+  } else if (ctrl && isKey(e, 'C') && !e.shiftKey && !e.altKey && board.selected.size > 0) {
+    e.preventDefault();
+    copyImages();
+  } else if (ctrl && isKey(e, 'S')) {
     e.preventDefault(); // ブラウザの「ページを保存」を出さない
     exportBoard('download');
   } else if (e.key === 'Escape') {
