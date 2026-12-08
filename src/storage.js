@@ -44,15 +44,25 @@ const wrap = (req) =>
     req.onerror = () => reject(req.error);
   });
 
-export function putBlobs(entries) {
+// iPhone の Safari は、写真選択で選んだファイル（File）をそのまま IndexedDB にしまうと失敗することがある。
+// そこで中身をバイト列（ArrayBuffer）に読み出してからしまう。中身はそのままなので画質は変わらない。
+export async function putBlobs(entries) {
+  // 読み出しは保存処理の前に済ませておく（保存処理の途中で待つと、ブラウザが処理を打ち切るため）
+  const records = [];
+  for (const [id, blob] of entries) {
+    records.push([id, { type: blob.type, name: blob.name || '', data: await blob.arrayBuffer() }]);
+  }
   return tx(['blobs'], 'readwrite', (t) => {
     const s = t.objectStore('blobs');
-    for (const [id, blob] of entries) s.put(blob, id);
+    for (const [id, rec] of records) s.put(rec, id);
   });
 }
 
-export function getBlob(id) {
-  return tx(['blobs'], 'readonly', (t) => wrap(t.objectStore('blobs').get(id)));
+export async function getBlob(id) {
+  const rec = await tx(['blobs'], 'readonly', (t) => wrap(t.objectStore('blobs').get(id)));
+  if (!rec) return null;
+  if (rec instanceof Blob) return rec; // 前の形式で保存したもの
+  return new File([rec.data], rec.name || 'image', { type: rec.type });
 }
 
 export function putBoard(data) {

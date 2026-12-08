@@ -168,7 +168,8 @@ async function doSave() {
     saveErrorShown = false;
   } catch (e) {
     console.error('保存に失敗しました', e);
-    if (!saveErrorShown) toast('ブラウザ内に保存できませんでした（空き容量が足りないかもしれません）。「書き出し」で保存してください', 8000);
+    const why = e?.name === 'QuotaExceededError' ? '空き容量が足りません' : `原因：${e?.name || '不明'}`;
+    if (!saveErrorShown) toast(`ブラウザ内に保存できませんでした（${why}）。「書き出し」で保存してください`, 8000);
     saveErrorShown = true;
   }
 }
