@@ -85,6 +85,8 @@ PC の操作は PureRef 2.1 の初期設定のショートカットに合わせ�
 
 ## 開発の始め方（現状）
 
+- 公開アドレス：https://refboard-apl.pages.dev （Cloudflare Pages。GitHub の qpojl/refboard の main に push すると自動で公開される。ビルドコマンド `npm run build`、出力 `dist`）
+
 - `npm install` のあと `npm run dev` で開発用サーバーが起動（http://localhost:5173 、同じ Wi-Fi のスマホからは PC の IP アドレス:5173）
 - `npm run build` で公開用ファイルが `dist/` にできる（Cloudflare Pages はこれを公開する）
 - コードの分担：`src/board.js`（キャンバス・画像・選択・ズーム）、`src/input.js`（マウス・タッチ・キー操作）、`src/images.js`（画像ファイルの読み込み）、`src/history.js`（元に戻す）、`src/storage.js`（IndexedDB）、`src/boardfile.js`（書き出し・読み込み）、`src/main.js`（全体のつなぎ・メニュー・ツールバー）
