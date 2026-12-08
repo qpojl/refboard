@@ -17,7 +17,7 @@ export function isKey(e, ch) {
 
 const DRAG_THRESHOLD = 4; // これ以上動いたらドラッグとみなす（画面上の px）
 
-export function setupInput(board, { onContextMenu, onPointerDownAnywhere }) {
+export function setupInput(board, { onContextMenu, onEmptyTap }) {
   const el = board.container;
   const pointers = new Map(); // 押されている指やマウスボタン：pointerId → 画面上の点
   let action = null;
@@ -32,7 +32,6 @@ export function setupInput(board, { onContextMenu, onPointerDownAnywhere }) {
 
   // ----- 押したとき -----
   el.addEventListener('pointerdown', (e) => {
-    onPointerDownAnywhere();
     const p = local(e);
     pointers.set(e.pointerId, p);
 
@@ -102,6 +101,7 @@ export function setupInput(board, { onContextMenu, onPointerDownAnywhere }) {
       if (!e.shiftKey) board.select([]);
       action = {
         type: 'marquee',
+        touch: e.pointerType === 'touch',
         startScreen: p,
         startWorld: board.toWorld(p),
         base: e.shiftKey ? before : new Set(),
@@ -186,6 +186,8 @@ export function setupInput(board, { onContextMenu, onPointerDownAnywhere }) {
     setCursor('');
     if (done?.type === 'move' && !done.moved && done.clickToSingle) board.select([done.id]);
     if (done?.type === 'marquee') board.hideMarquee();
+    // スマホで何もない所をタップした（動かさずに離した）とき
+    if (done?.type === 'marquee' && !done.moved && done.touch) onEmptyTap(done.startScreen);
     // 画像を動かした・大きさを変えたときは操作を確定（元に戻すの記録と自動保存）
     if ((done?.type === 'move' && done.moved) || done?.type === 'scale') board.commit();
     else board.changed();

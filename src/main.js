@@ -103,13 +103,35 @@ function hideToast() {
   $('toast').hidden = true;
 }
 
-// 初めて画像を置いたときに1回だけ、保存の仕組みを知らせる
+// 初めて画像を置いたときに、ブラウザへ「保存したデータを勝手に消さないで」と頼む
+let persistRequested = false;
 function firstTimeTip() {
-  if (board.count === 0 || localStorage.getItem('refboard.tipShown')) return;
-  localStorage.setItem('refboard.tipShown', '1');
+  if (persistRequested || board.count === 0) return;
+  persistRequested = true;
   requestPersist();
-  toast('画像はこのブラウザの中に自動で保存されます。別の端末で開くときやバックアップには「書き出し」を使ってください', 7000);
 }
+
+// ===== スマホ：何もない所をタップしたときの「貼り付け」 =====
+const pastePop = $('paste-pop');
+let pastePopAt = null;
+function showPastePop(p) {
+  pastePopAt = p;
+  pastePop.hidden = false;
+  const w = pastePop.offsetWidth;
+  const h = pastePop.offsetHeight;
+  pastePop.style.left = `${Math.min(Math.max(8, p.x - w / 2), window.innerWidth - w - 8)}px`;
+  pastePop.style.top = `${Math.max(8, p.y - h - 14)}px`;
+}
+function hidePastePop() {
+  pastePop.hidden = true;
+}
+pastePop.addEventListener('click', () => {
+  hidePastePop();
+  pasteFromMenu(pastePopAt || screenCenter());
+});
+// ほかの所を触ったら消す
+document.addEventListener('pointerdown', (e) => e.target !== pastePop && hidePastePop(), true);
+board.container.addEventListener('wheel', hidePastePop, { passive: true });
 
 // ===== 確認の画面 =====
 // showDialog('文章', 'はいのボタン名') → 押されたら true、やめたら false
@@ -592,7 +614,7 @@ window.addEventListener('keydown', (e) => {
 
 const input = setupInput(board, {
   onContextMenu: openMenu,
-  onPointerDownAnywhere: () => {},
+  onEmptyTap: showPastePop,
 });
 
 restore();

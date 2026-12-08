@@ -18,7 +18,15 @@ function openDB() {
         if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
         if (!db.objectStoreNames.contains('boards')) db.createObjectStore('boards');
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        // 別のタブが保存場所を作り直そうとしたら、こちらはつながりを手放して邪魔しない
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        resolve(db);
+      };
       req.onerror = () => reject(req.error);
     });
   }

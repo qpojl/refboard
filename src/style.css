@@ -75,20 +75,14 @@ body:not(.touch) .touch-only {
   line-height: 1.9;
 }
 
-/* ===== PC：左下のヒントと右下のズーム倍率 ===== */
-.hint-pc,
+/* ===== 右下のズーム倍率 ===== */
 .zoom {
   position: fixed;
+  right: 16px;
   bottom: 14px;
   font-size: 12px;
   color: #6e6f76;
   pointer-events: none;
-}
-.hint-pc {
-  left: 16px;
-}
-.zoom {
-  right: 16px;
 }
 body.touch .zoom {
   bottom: calc(96px + var(--safe-bottom));
@@ -319,4 +313,21 @@ body.touch .menu kbd {
 .dialog-buttons button.primary {
   background: var(--accent);
   color: #fff;
+}
+
+/* ===== スマホ：何もない所をタップしたときの「貼り付け」 ===== */
+.paste-pop {
+  position: fixed;
+  z-index: 6;
+  padding: 8px 16px;
+  font-size: 13px;
+  background: rgba(42, 43, 48, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+.paste-pop:active {
+  background: rgba(54, 55, 64, 0.9);
 }

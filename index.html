@@ -20,8 +20,7 @@
       <p class="touch-only">下の「追加」から画像を選んでください</p>
     </div>
 
-    <!-- PC：操作ヒントとズーム倍率 -->
-    <div class="hint-pc pc-only">右クリックでメニュー ・ 中ボタンで移動 ・ ホイールでズーム</div>
+    <!-- ズーム倍率 -->
     <div id="zoom" class="zoom">100%</div>
 
     <!-- 右クリックメニュー（PC） -->
@@ -75,6 +74,9 @@
         <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>その他
       </button>
     </nav>
+
+    <!-- スマホ：何もない所をタップしたときの「貼り付け」 -->
+    <button id="paste-pop" class="paste-pop" hidden>貼り付け</button>
 
     <!-- 短いお知らせ -->
     <div id="toast" class="toast" hidden></div>
