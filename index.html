@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#232326" />
+    <title>リファレンスボード</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- キャンバス（Konva がこの中に描画する） -->
+    <div id="board"></div>
+
+    <!-- 画像がないときの案内 -->
+    <div id="empty" class="empty">
+      <p class="pc-only">画像をドラッグ＆ドロップ、Ctrl+V で貼り付け、<br />または右クリック →「画像を追加…」</p>
+      <p class="touch-only">下の「追加」から画像を選んでください</p>
+    </div>
+
+    <!-- PC：操作ヒントとズーム倍率 -->
+    <div class="hint-pc pc-only">右クリックでメニュー ・ 中ボタンで移動 ・ ホイールでズーム</div>
+    <div id="zoom" class="zoom">100%</div>
+
+    <!-- 右クリックメニュー（PC） -->
+    <div id="menu" class="menu" hidden>
+      <button data-act="add">画像を追加…</button>
+      <button data-act="paste">貼り付け<kbd>Ctrl+V</kbd></button>
+      <hr />
+      <button data-act="fit">全体を表示</button>
+      <button data-act="undo">元に戻す<kbd>Ctrl+Z</kbd></button>
+      <button data-act="redo">やり直し<kbd>Ctrl+Shift+Z</kbd></button>
+      <hr />
+      <button data-act="front" data-needs-selection>手前に送る<kbd>↑</kbd></button>
+      <button data-act="back" data-needs-selection>奥に送る<kbd>↓</kbd></button>
+      <button data-act="delete" data-needs-selection>削除<kbd>Delete</kbd></button>
+      <hr />
+      <button data-act="new">新規ボード</button>
+      <button data-act="open">ボードを読み込む…</button>
+      <button data-act="export">
+        <span>書き出す<span class="pc-only">（ダウンロード）</span><span class="touch-only">（共有）</span></span><kbd>Ctrl+S</kbd>
+      </button>
+      <button data-act="drive" class="pc-only">Google Drive に保存</button>
+    </div>
+
+    <!-- スマホ：選択中の画像の上に出るボタン -->
+    <div id="selbar" class="selbar touch-only" hidden>
+      <button data-act="delete">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>削除
+      </button>
+      <button data-act="front">手前へ</button>
+      <button data-act="back">奥へ</button>
+    </div>
+
+    <!-- スマホ：下のツールバー -->
+    <nav class="toolbar touch-only">
+      <button data-act="add" class="accent">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>追加
+      </button>
+      <button data-act="fit">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>全体
+      </button>
+      <button data-act="undo" disabled>
+        <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3" /></svg>戻す
+      </button>
+      <button data-act="export">
+        <span class="badge" id="export-badge" hidden></span>
+        <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7" /></svg>書き出し
+      </button>
+      <button data-act="more">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>その他
+      </button>
+    </nav>
+
+    <!-- 短いお知らせ -->
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- 確認の画面 -->
+    <div id="dialog" class="dialog-backdrop" hidden>
+      <div class="dialog" role="dialog" aria-modal="true">
+        <p id="dialog-text"></p>
+        <div class="dialog-buttons">
+          <button id="dialog-cancel">やめる</button>
+          <button id="dialog-ok" class="primary">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ファイル選択（画面には出さない） -->
+    <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden />
+    <!-- ボードファイルの選択。スマホで選べなくなることがあるので、種類は絞らない -->
+    <input id="board-input" type="file" hidden />
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

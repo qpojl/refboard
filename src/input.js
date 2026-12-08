@@ -1,0 +1,317 @@
+// マウス・タッチ・キーボードの操作。PC の操作は PureRef 2.1 の初期設定に合わせている。
+//
+//  PC  ：左クリックで選択／ドラッグで移動、Shift＋クリックで追加選択、何もない所のドラッグで範囲選択
+//        中ボタンドラッグ or Alt＋左ドラッグでキャンバス移動、ホイール or Z＋左ドラッグでズーム
+//        Ctrl＋Alt＋左ドラッグ or 選択枠の角で拡大縮小、Ctrl+A／↑↓／Delete
+//  スマホ：タップで選択、1本指ドラッグで移動・範囲選択、2本指でキャンバス移動、ピンチでズーム
+//
+// 「action」は今行っている操作（pan＝キャンバス移動、zoom、move＝画像移動、scale＝拡大縮小、
+// marquee＝範囲選択、pinch＝2本指）を表す。
+
+import { MIN_SCALE, MAX_SCALE } from './board.js';
+
+const DRAG_THRESHOLD = 4; // これ以上動いたらドラッグとみなす（画面上の px）
+
+export function setupInput(board, { onContextMenu, onPointerDownAnywhere }) {
+  const el = board.container;
+  const pointers = new Map(); // 押されている指やマウスボタン：pointerId → 画面上の点
+  let action = null;
+  let zHeld = false;
+  let lastMouse = null; // 貼り付け位置に使う
+
+  const local = (e) => {
+    const r = el.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const setCursor = (c) => (el.style.cursor = c);
+
+  // ----- 押したとき -----
+  el.addEventListener('pointerdown', (e) => {
+    onPointerDownAnywhere();
+    const p = local(e);
+    pointers.set(e.pointerId, p);
+
+    // 2本目の指が来たら、それまでの操作を取り消して2本指操作に切り替える
+    if (e.pointerType === 'touch' && pointers.size === 2) {
+      cancelAction();
+      startPinch();
+      return;
+    }
+    if (pointers.size > 1) return;
+    if (e.button === 2) return; // 右クリックは contextmenu で扱う
+
+    // 選択枠の角のハンドルは Konva に任せる
+    if (board.isOnHandle(p)) {
+      action = { type: 'konva' };
+      return;
+    }
+
+    const ctrl = e.ctrlKey || e.metaKey;
+
+    // キャンバス移動：中ボタン、または Alt＋左ドラッグ
+    if (e.button === 1 || (e.button === 0 && e.altKey && !ctrl)) {
+      e.preventDefault();
+      action = { type: 'pan', last: p };
+      setCursor('grabbing');
+      return;
+    }
+    if (e.button !== 0) return;
+
+    // ズーム：Z を押しながら左ドラッグ
+    if (zHeld) {
+      action = { type: 'zoom', start: p, startScale: board.scale };
+      setCursor('zoom-in');
+      return;
+    }
+
+    const node = board.hitTest(p);
+
+    // 拡大縮小：Ctrl＋Alt＋左ドラッグ
+    if (ctrl && e.altKey) {
+      if (!node) return;
+      if (!board.selected.has(node.id())) board.select([node.id()]);
+      action = startScale(p);
+      return;
+    }
+
+    if (node) {
+      const id = node.id();
+      if (e.shiftKey) {
+        board.toggleSelect(id);
+        if (!board.selected.has(id)) return;
+      } else if (!board.selected.has(id)) {
+        board.select([id]);
+      }
+      action = {
+        type: 'move',
+        id,
+        startScreen: p,
+        startWorld: board.toWorld(p),
+        moved: false,
+        // 複数選択中にクリックだけした場合は、その1枚だけを選び直す
+        clickToSingle: !e.shiftKey && board.selected.size > 1,
+        origin: board.selectedNodes().map((n) => ({ n, x: n.x(), y: n.y() })),
+      };
+    } else {
+      const before = new Set(board.selected);
+      if (!e.shiftKey) board.select([]);
+      action = {
+        type: 'marquee',
+        startScreen: p,
+        startWorld: board.toWorld(p),
+        base: e.shiftKey ? before : new Set(),
+        before,
+        moved: false,
+      };
+    }
+  });
+
+  // ----- 動かしたとき -----
+  window.addEventListener('pointermove', (e) => {
+    const p = local(e);
+    if (e.pointerType === 'mouse') lastMouse = p;
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, p);
+    if (!action) return;
+
+    switch (action.type) {
+      case 'pinch':
+        updatePinch();
+        break;
+      case 'pan':
+        board.panBy(p.x - action.last.x, p.y - action.last.y);
+        action.last = p;
+        break;
+      case 'zoom': {
+        // 右・上に動かすと拡大、左・下で縮小
+        const d = p.x - action.start.x - (p.y - action.start.y);
+        board.zoomTo(action.start, action.startScale * Math.exp(d * 0.006));
+        break;
+      }
+      case 'move': {
+        if (!action.moved && dist(p, action.startScreen) < DRAG_THRESHOLD) return;
+        action.moved = true;
+        setCursor('move');
+        const w = board.toWorld(p);
+        const dx = w.x - action.startWorld.x;
+        const dy = w.y - action.startWorld.y;
+        for (const o of action.origin) o.n.position({ x: o.x + dx, y: o.y + dy });
+        board.changed();
+        break;
+      }
+      case 'scale': {
+        const w = board.toWorld(p);
+        const f = Math.max(0.01, dist(w, action.center) / Math.max(1e-6, action.startDist));
+        for (const o of action.origin) {
+          o.n.setAttrs({
+            x: action.center.x + (o.x - action.center.x) * f,
+            y: action.center.y + (o.y - action.center.y) * f,
+            width: Math.max(1, o.w * f),
+            height: Math.max(1, o.h * f),
+          });
+        }
+        board.changed();
+        break;
+      }
+      case 'marquee': {
+        if (!action.moved && dist(p, action.startScreen) < DRAG_THRESHOLD) return;
+        action.moved = true;
+        const w = board.toWorld(p);
+        board.showMarquee(action.startWorld, w);
+        const ids = new Set(action.base);
+        for (const n of board.nodesInRect(action.startWorld, w)) ids.add(n.id());
+        board.select(ids);
+        break;
+      }
+    }
+  });
+
+  // ----- 離したとき -----
+  const onUp = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (action?.type === 'pinch') {
+      // 指が1本でも離れたら2本指操作は終わり。残りの指は離されるまで何もしない
+      if (pointers.size < 2) action = pointers.size ? { type: 'wait' } : null;
+      return;
+    }
+    if (pointers.size > 0) return;
+    const done = action;
+    action = null;
+    setCursor('');
+    if (done?.type === 'move' && !done.moved && done.clickToSingle) board.select([done.id]);
+    if (done?.type === 'marquee') board.hideMarquee();
+    // 画像を動かした・大きさを変えたときは操作を確定（元に戻すの記録と自動保存）
+    if ((done?.type === 'move' && done.moved) || done?.type === 'scale') board.commit();
+    else board.changed();
+  };
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+
+  function cancelAction() {
+    if (!action) return;
+    if (action.type === 'move') for (const o of action.origin) o.n.position({ x: o.x, y: o.y });
+    if (action.type === 'scale') for (const o of action.origin) o.n.setAttrs({ x: o.x, y: o.y, width: o.w, height: o.h });
+    if (action.type === 'marquee') {
+      board.hideMarquee();
+      board.select(action.before);
+    }
+    if (action.type === 'konva') board.tr.stopTransform();
+    action = null;
+    setCursor('');
+    board.changed();
+  }
+
+  // 拡大縮小：選択範囲の中心を基準に、中心からの距離の比で大きさを変える
+  function startScale(p) {
+    const nodes = board.selectedNodes();
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const n of nodes) {
+      x1 = Math.min(x1, n.x());
+      y1 = Math.min(y1, n.y());
+      x2 = Math.max(x2, n.x() + n.width());
+      y2 = Math.max(y2, n.y() + n.height());
+    }
+    const center = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+    setCursor('nwse-resize');
+    return {
+      type: 'scale',
+      center,
+      startDist: dist(board.toWorld(p), center),
+      origin: nodes.map((n) => ({ n, x: n.x(), y: n.y(), w: n.width(), h: n.height() })),
+    };
+  }
+
+  // 2本指：中点の動きでキャンバス移動、指の間隔の変化でズーム
+  function startPinch() {
+    const [a, b] = [...pointers.values()];
+    const mid = midpoint(a, b);
+    action = { type: 'pinch', startDist: Math.max(1, dist(a, b)), startScale: board.scale, anchor: board.toWorld(mid) };
+  }
+  function updatePinch() {
+    const [a, b] = [...pointers.values()];
+    const mid = midpoint(a, b);
+    let scale = action.startScale * (dist(a, b) / action.startDist);
+    scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+    board.setView(mid.x - action.anchor.x * scale, mid.y - action.anchor.y * scale, scale);
+  }
+
+  // ----- ホイールでズーム（カーソル位置を中心に） -----
+  el.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault(); // ページのスクロールや Ctrl＋ホイールのブラウザズームを止める
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 33;
+      else if (e.deltaMode === 2) dy *= el.clientHeight;
+      // トラックパッドのピンチは ctrlKey 付きの細かい値で届くので、感度を上げる
+      const k = e.ctrlKey ? 0.01 : 0.0015;
+      board.zoomAt(local(e), Math.exp(-dy * k));
+    },
+    { passive: false },
+  );
+  // 画面のどこでも Ctrl＋ホイールのブラウザズームはさせない
+  window.addEventListener('wheel', (e) => e.ctrlKey && e.preventDefault(), { passive: false });
+
+  // 中ボタンの自動スクロールを止める
+  el.addEventListener('mousedown', (e) => e.button === 1 && e.preventDefault());
+  el.addEventListener('auxclick', (e) => e.button === 1 && e.preventDefault());
+
+  // iPhone の Safari でページ自体がピンチ拡大されるのを止める
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+  // ----- 右クリック -----
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (e.pointerType === 'touch' || board.touch) return; // スマホの長押しでは出さない
+    const p = local(e);
+    const node = board.hitTest(p);
+    if (node && !board.selected.has(node.id())) board.select([node.id()]);
+    onContextMenu(e.clientX, e.clientY);
+  });
+
+  // ----- キーボード -----
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || document.body.classList.contains("modal")) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (e.key === 'Alt') e.preventDefault(); // Firefox でメニューバーが出るのを防ぐ
+    if (e.code === 'KeyZ' && !ctrl && !e.altKey) {
+      zHeld = true;
+      return;
+    }
+    if (ctrl && e.code === 'KeyA') {
+      e.preventDefault();
+      board.selectAll();
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (board.selected.size) {
+        e.preventDefault();
+        board.deleteSelected();
+      }
+    } else if (e.key === 'ArrowUp' && !ctrl) {
+      e.preventDefault();
+      board.bringToFront();
+    } else if (e.key === 'ArrowDown' && !ctrl) {
+      e.preventDefault();
+      board.sendToBack();
+    } else if (e.key === 'Escape') {
+      board.select([]);
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyZ') zHeld = false;
+  });
+  window.addEventListener('blur', () => {
+    zHeld = false;
+    cancelAction();
+    pointers.clear();
+  });
+
+  return { getLastMouse: () => lastMouse };
+}
+
+function dist(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+function midpoint(a, b) {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}

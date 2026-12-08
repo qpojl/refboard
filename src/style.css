@@ -1,0 +1,322 @@
+/* ===== 色などの共通設定 ===== */
+:root {
+  --bg: #232326;
+  --dot: #2f2f33;
+  --accent: #4c8dff;
+  --panel: #2a2b30;
+  --panel-line: #3a3b41;
+  --text: #e6e6ea;
+  --text-sub: #8a8b92;
+  --text-dim: #5c5d63;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans JP", system-ui, sans-serif;
+  /* スマホでの文字選択・長押しメニュー・ページ自体のズームを止める */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* PC 用とスマホ用の出し分け（body に touch クラスが付くとスマホ扱い） */
+body.touch .pc-only,
+body:not(.touch) .touch-only {
+  display: none !important;
+}
+
+/* ===== キャンバス ===== */
+#board {
+  position: fixed;
+  inset: 0;
+  /* 点のグリッド。大きさと位置は main.js が表示に合わせて変える */
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.6px);
+  background-size: 24px 24px;
+}
+
+/* ===== 画像がないときの案内 ===== */
+.empty {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+/* ===== PC：左下のヒントと右下のズーム倍率 ===== */
+.hint-pc,
+.zoom {
+  position: fixed;
+  bottom: 14px;
+  font-size: 12px;
+  color: #6e6f76;
+  pointer-events: none;
+}
+.hint-pc {
+  left: 16px;
+}
+.zoom {
+  right: 16px;
+}
+body.touch .zoom {
+  bottom: calc(96px + var(--safe-bottom));
+}
+
+/* ===== 右クリックメニュー ===== */
+.menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 260px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+}
+.menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  text-align: left;
+}
+.menu button:hover:not(:disabled) {
+  background: #363740;
+}
+.menu button:disabled {
+  color: var(--text-dim);
+  cursor: default;
+}
+.menu kbd {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.menu button:disabled kbd {
+  color: var(--text-dim);
+}
+.menu hr {
+  margin: 5px 8px;
+  border: 0;
+  border-top: 1px solid var(--panel-line);
+}
+
+/* ===== スマホ：選択中の画像の上に出るボタン ===== */
+.selbar {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  /* 少し透かして、下の画像が見えるようにする */
+  background: rgba(42, 43, 48, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+.selbar button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 13px;
+  font-size: 13px;
+}
+.selbar button + button {
+  border-left: 1px solid var(--panel-line);
+}
+.selbar button:active {
+  background: #363740;
+}
+.selbar svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ===== スマホ：下のツールバー ===== */
+.toolbar {
+  position: fixed;
+  z-index: 5;
+  left: 16px;
+  right: 16px;
+  bottom: calc(14px + var(--safe-bottom));
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 4px;
+  /* 選択時のボタンと同じくらい透かす */
+  background: rgba(42, 43, 48, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 22px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+.toolbar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 4px 6px;
+  font-size: 11px;
+  border-radius: 12px;
+}
+.toolbar button:active:not(:disabled) {
+  background: #363740;
+}
+.toolbar button:disabled {
+  color: var(--text-dim);
+}
+.toolbar button.accent svg {
+  stroke: var(--accent);
+}
+
+/* アイコン共通（線で描く） */
+nav svg {
+  width: 24px;
+  height: 24px;
+}
+nav svg,
+.selbar svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+nav svg circle {
+  fill: currentColor;
+}
+
+/* ===== お知らせ ===== */
+.toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 10px;
+  font-size: 13px;
+  pointer-events: none;
+}
+body.touch .toast {
+  bottom: calc(100px + var(--safe-bottom));
+}
+
+/* ===== スマホ：「その他」で画面下から出るメニュー ===== */
+body.touch .menu {
+  left: 12px !important;
+  right: 12px;
+  top: auto !important;
+  bottom: calc(96px + var(--safe-bottom));
+  min-width: 0;
+  max-height: calc(100% - 120px - var(--safe-bottom));
+  overflow-y: auto;
+  border-radius: 16px;
+  font-size: 15px;
+  background: rgba(42, 43, 48, 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+body.touch .menu button {
+  padding: 10px 14px;
+}
+body.touch .menu kbd {
+  display: none;
+}
+
+/* スマホ：書き出してから変更があるときの点 */
+.toolbar button {
+  position: relative;
+}
+.badge {
+  position: absolute;
+  top: 2px;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ===== 確認の画面 ===== */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.dialog {
+  width: 100%;
+  max-width: 380px;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.dialog p {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dialog-buttons button {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #363740;
+}
+.dialog-buttons button.primary {
+  background: var(--accent);
+  color: #fff;
+}
