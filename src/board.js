@@ -26,6 +26,10 @@ export class Board {
       width: container.clientWidth,
       height: container.clientHeight,
     });
+    // 指で動かすときは、この要素を CSS の transform で動かす（previewView）。
+    // 動かし始めるたびに「別の層として扱う」準備をすると、ドラッグの最初の1コマが引っかかるので、最初から準備しておく
+    this.stage.content.style.transformOrigin = '0 0';
+    this.stage.content.style.willChange = 'transform';
 
     // 画像を置く層。当たり判定は自前で計算するので Konva の判定は切って軽くする
     this.imageLayer = new Konva.Layer({ listening: false });
@@ -152,8 +156,6 @@ export class Board {
     if (!this._preview) this._previewFrom = { x: this.stage.x(), y: this.stage.y(), scale: this.scale };
     this._preview = { x, y, scale };
     const el = this.stage.content;
-    el.style.transformOrigin = '0 0';
-    el.style.willChange = 'transform';
     el.style.transform = this._previewTransform(x, y, scale);
     this.changed();
   }
@@ -212,7 +214,6 @@ export class Board {
     this.stage.draw(); // 絵を外す前に、本当の表示で描き終えておく（ちらつかないように）
     const el = this.stage.content;
     el.style.transform = '';
-    el.style.willChange = '';
   }
 
   panBy(dx, dy) {

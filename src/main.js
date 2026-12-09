@@ -941,3 +941,52 @@ const input = setupInput(board, {
 
 restore();
 preloadDrive()?.catch(console.warn);
+
+// ===== 調査用：URL に ?debug=1 を付けたときだけ、ドラッグの最初の動きと描画の間隔を左上に出す =====
+if (new URLSearchParams(location.search).has('debug')) {
+  const box = document.createElement('pre');
+  box.style.cssText =
+    'position:fixed;left:8px;top:8px;z-index:99;margin:0;padding:6px 8px;font:11px/1.4 monospace;color:#fff;background:rgba(0,0,0,.7);border-radius:6px;pointer-events:none;white-space:pre';
+  document.body.append(box);
+  let downT = 0;
+  let downP = null;
+  let first = null;
+  let moves = 0;
+  let frames = [];
+  let lastF = 0;
+  let rafId = 0;
+  const loop = (t) => {
+    if (lastF) frames.push(t - lastF);
+    lastF = t;
+    rafId = requestAnimationFrame(loop);
+  };
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    downT = performance.now();
+    downP = { x: e.clientX, y: e.clientY };
+    first = null;
+    moves = 0;
+    frames = [];
+    lastF = 0;
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!downP || !e.isPrimary) return;
+    moves++;
+    if (!first) first = { dt: performance.now() - downT, d: Math.hypot(e.clientX - downP.x, e.clientY - downP.y) };
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!downP || !e.isPrimary) return;
+    downP = null;
+    setTimeout(() => {
+      cancelAnimationFrame(rafId);
+      const f = frames.slice(0, 12).map((x) => Math.round(x)).join(' ');
+      const max = Math.round(Math.max(0, ...frames));
+      box.textContent =
+        `1回目の move: ${first ? `${Math.round(first.dt)}ms 後, ${Math.round(first.d)}px` : 'なし'}\n` +
+        `move の数: ${moves}  最長のコマ: ${max}ms\n` +
+        `最初のコマの間隔(ms): ${f}`;
+    }, 300);
+  });
+}
