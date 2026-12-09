@@ -5,7 +5,7 @@
 //   t('toast.saved')                 → 今の言語の文字
 //   t('toast.imagesSaved', { n: 3 }) → 文字の中の {n} を 3 に置き換える
 //   HTML では data-i18n="キー"（文字）、data-i18n-html="キー"（改行など HTML を含む文字）、
-//   data-i18n-aria="キー"（読み上げ用の名前）を付けておくと、applyI18n() で入れ替わる
+//   data-i18n-aria="キー"（読み上げ用の名前）、data-i18n-title="キー"（マウスを乗せたときの説明）を付けておくと、applyI18n() で入れ替わる
 
 const STORAGE_KEY = 'lang';
 export const LANGS = ['en', 'ja'];
@@ -58,6 +58,7 @@ const dict = {
     'tool.save': 'Save',
     'tool.more': 'More',
     locked: 'Locked',
+    unlockHint: 'Click to unlock (Ctrl+R)',
 
     // 確認の画面
     cancel: 'Cancel',
@@ -190,6 +191,7 @@ const dict = {
     'tool.save': '保存',
     'tool.more': 'その他',
     locked: 'ロック中',
+    unlockHint: 'クリックで解除（Ctrl+R）',
 
     cancel: 'やめる',
     ok: 'OK',
@@ -305,6 +307,7 @@ export function applyI18n(root = document) {
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of root.querySelectorAll('[data-i18n-html]')) el.innerHTML = t(el.dataset.i18nHtml);
   for (const el of root.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  for (const el of root.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
 }
 
 /** 言語を切り替えて覚える */

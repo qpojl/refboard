@@ -245,8 +245,10 @@ nav svg circle {
   transform: translateX(-50%);
   max-width: calc(100% - 32px);
   padding: 10px 16px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
+  background: var(--panel-glass);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
   font-size: 13px;
   pointer-events: none;
@@ -266,9 +268,9 @@ body.touch .menu {
   overflow-y: auto;
   border-radius: 16px;
   font-size: 15px;
-  background: rgba(5, 5, 6, 0.95);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: var(--panel-glass);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 body.touch .menu button {
   padding: 10px 14px;
@@ -308,8 +310,11 @@ body.touch .menu kbd {
   width: 100%;
   max-width: 380px;
   padding: 20px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
+  /* メニューと同じく少し透かして、後ろをぼかす */
+  background: var(--panel-glass);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
   box-shadow:
     0 0 0 200vmax rgba(0, 0, 0, 0.5),
@@ -330,7 +335,10 @@ body.touch .menu kbd {
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 14px;
-  background: var(--panel-hover);
+  background: rgba(255, 255, 255, 0.08);
+}
+.dialog-buttons button:not(.primary):hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 .dialog-buttons button.primary {
   background: var(--accent);
@@ -389,8 +397,8 @@ body:not(.drive) kbd.with-drive {
   font: inherit;
   font-size: 16px; /* 16px 未満だと iPhone で入力時に画面が拡大される */
   color: var(--text);
-  background: #000;
-  border: 1px solid var(--panel-line);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
   outline: none;
 }
@@ -420,38 +428,45 @@ body:not(.drive) kbd.with-drive {
 body.locked #board {
   cursor: grab;
 }
-/* ロック中の表示：ズーム倍率の上。押すと解除 */
+/* ロック中の表示（PC）：右下、ズーム倍率の上。スマホのツールバーと同じガラスの板と鍵のアイコン。押すと解除 */
 .lock-badge {
   position: fixed;
   right: 12px;
-  bottom: 34px;
+  bottom: 38px;
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 9px 4px 7px;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px 0 11px;
   font-size: 12px;
-  color: var(--accent);
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.82);
   background: var(--panel-glass);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
+  border-radius: 18px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.35);
+  transition: background-color 0.12s, transform 0.12s;
+}
+.lock-badge:hover {
+  background: rgba(30, 30, 34, 0.85);
+}
+.lock-badge:active {
+  transform: scale(0.96);
 }
 .lock-badge[hidden] {
   display: none;
 }
 .lock-badge svg {
-  width: 13px;
-  height: 13px;
+  width: 18px;
+  height: 18px;
   fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-}
-body.touch .lock-badge {
-  bottom: calc(116px + var(--safe-bottom));
-  padding: 6px 12px 6px 10px;
-  font-size: 13px;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* スマホのツールバーの「ロック」：ロック中は鍵が閉じて青くなる */
