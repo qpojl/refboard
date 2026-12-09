@@ -861,8 +861,9 @@ async function newBoard() {
 }
 
 // ===== Google Drive の再読み込み・自動同期 =====
-// 自動同期は将来の有料版の機能。今は誰でも使える（有料化するときは PRO を利用者ごとの判定に変える）
-const PRO = true;
+// 自動同期は将来の有料版の機能。2026-12-10 に作ったが、今は出さない（false：メニューに出さず、動かない）。
+// 出すときは true（有料化するときは利用者ごとの判定に変える）
+const PRO = false;
 const SYNC_PUSH_DELAY = 8000; // 最後の変更から、これだけ待ってから Drive に保存する（続けて変えたらまとめて1回）
 const SYNC_PULL_INTERVAL = 30000; // ほかの端末の変更を確かめる間隔
 let syncTimer = 0;
