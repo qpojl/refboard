@@ -4,7 +4,7 @@ import Konva from 'konva';
 
 export const MIN_SCALE = 0.01; // 1%
 export const MAX_SCALE = 64; // 6400%
-const ACCENT = '#4c8dff';
+const ACCENT = '#7b7bff';
 
 // 識別子を作る（http で開いたスマホでは crypto.randomUUID が使えないので予備あり）
 function newId() {
@@ -80,7 +80,7 @@ export class Board {
     this.marquee = new Konva.Rect({
       visible: false,
       listening: false,
-      fill: 'rgba(76,141,255,0.12)',
+      fill: 'rgba(123,123,255,0.12)',
       stroke: ACCENT,
       strokeWidth: 1,
       strokeScaleEnabled: false,
