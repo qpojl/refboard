@@ -7,7 +7,7 @@ import { getBoard, getBlob, putBoard, putBlobs, deleteUnusedBlobs, requestPersis
 import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy } from './clipboard.js';
 import { buildBoardFile, parseBoardFile, boardFileName, FILE_EXT, DEFAULT_NAME } from './boardfile.js';
 import { t, lang, locale, setLang, applyI18n } from './i18n.js';
-import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downloadFile, uploadBoard, renameFile, DriveError } from './drive.js';
+import { driveConfigured, preloadDrive, getToken, hasToken, listBoards, getFileInfo, downloadFile, uploadBoard, renameFile, DriveError } from './drive.js';
 
 // スマホ・タブレット（指で操作する端末）かどうか
 const touch = window.matchMedia('(pointer: coarse)').matches;
@@ -109,8 +109,10 @@ board.onCommit = () => {
 // ボードの中身が変わったときの共通処理
 function touched() {
   meta.updatedAt = new Date().toISOString();
+  meta.rev = (meta.rev || 0) + 1; // 変更の回数（自動同期で、Drive に送った所までと比べる）
   updateButtons();
   saveSoon();
+  scheduleSyncPush();
   firstTimeTip();
 }
 
@@ -152,6 +154,9 @@ function updateDriveButtons() {
   $('drive-btn').classList.remove('pc-only');
   $('drive-open-btn').hidden = false;
   $('drive-new-btn').hidden = !meta.driveId;
+  $('drive-reload-btn').hidden = !meta.driveId;
+  $('sync-btn').hidden = !PRO;
+  $('sync-label').textContent = t(syncActive() ? 'menu.syncOn' : 'menu.syncOff');
   $('drive-label').textContent = meta.driveId ? t('menu.driveOverwrite', { name: meta.driveName || 'Google Drive' }) : t('menu.driveSave');
 }
 
@@ -202,9 +207,12 @@ function firstTimeTip() {
 // showDialog('文章', 'はいのボタン名') → 押されたら true、やめたら false
 // { input: '初期値' } を渡すと文字の入力欄を出し、押されたら入力された文字、やめたら false
 let dialogResolve = null;
-function showDialog(text, okLabel, { input } = {}) {
+let dialogDismissed = false; // 最後の確認画面を、ボタンを押さずに閉じたか（外側を押す・Esc）
+function showDialog(text, okLabel, { input, cancelLabel } = {}) {
   $('dialog-text').textContent = text;
   $('dialog-ok').textContent = okLabel;
+  $('dialog-cancel').textContent = cancelLabel || t('cancel');
+  dialogDismissed = false;
   const field = $('dialog-input');
   field.hidden = input === undefined;
   $('dialog').hidden = false;
@@ -230,11 +238,15 @@ function closeDialog(ok) {
 $('dialog-input').addEventListener('keydown', (e) => {
   if (e.isComposing) return; // 日本語の変換中の Enter は確定に使う
   if (e.key === 'Enter') closeDialog(true);
-  if (e.key === 'Escape') closeDialog(false);
+  if (e.key === 'Escape') dismissDialog();
 });
+function dismissDialog() {
+  dialogDismissed = true;
+  closeDialog(false);
+}
 $('dialog-ok').addEventListener('click', () => closeDialog(true));
 $('dialog-cancel').addEventListener('click', () => closeDialog(false));
-$('dialog').addEventListener('pointerdown', (e) => e.target === $('dialog') && closeDialog(false));
+$('dialog').addEventListener('pointerdown', (e) => e.target === $('dialog') && dismissDialog());
 
 // ===== 自動保存（IndexedDB） =====
 let saveTimer = 0;
@@ -326,6 +338,7 @@ async function restore() {
   ready = true;
   updateButtons();
   board.changed();
+  startSync();
 }
 
 // ===== 元に戻す・やり直し =====
@@ -603,20 +616,7 @@ async function openBoardFile(file, driveFile = null) {
   busy = true;
   toast(t('toast.loading'), 0);
   try {
-    if (driveFile) file = await downloadFile(driveFile.id, driveFile.name);
-    const { meta: m, view, entries } = await parseBoardFile(file);
-    board.clear();
-    const failed = await placeEntries(board, entries);
-    meta = { ...m, exportedAt: m.updatedAt }; // ファイルから開いた直後は、書き出し済みと同じ状態
-    // Drive から開いたら、そのファイルとつなげる（次の保存で上書きする）
-    if (driveFile) Object.assign(meta, { driveId: driveFile.id, driveName: driveFile.name, driveModified: driveFile.modifiedTime, driveAccount: driveFile.account });
-    if (view) board.setView(view.x, view.y, view.scale);
-    else board.fit();
-    // 開いた端末の画面サイズが違っても見えるように、画像が画面外なら全体表示にする
-    if (board.count && board.isOutOfView(board.allNodes())) board.fit();
-    history.reset(board.snapshot());
-    await saveFresh();
-    updateButtons();
+    const failed = await loadBoard(file, { driveFile });
     toast(failed ? t('toast.loadedPartial', { n: failed }) : t('toast.loaded'));
   } catch (e) {
     console.error(e);
@@ -624,6 +624,40 @@ async function openBoardFile(file, driveFile = null) {
   } finally {
     busy = false;
   }
+}
+
+/**
+ * ボードファイルの中身で今のボードを置き換える（確認や「処理中」の管理は呼ぶ側で行う）
+ * @param {object} [opt.driveFile] Google Drive のファイル { id, name, modifiedTime, account }（file は null でよい）
+ * @param {boolean} [opt.keepView] 今の表示位置・倍率と、この端末だけの設定（ロック・自動同期）をそのまま使う（再読み込み・自動同期）
+ * @returns {Promise<number>} 読み込めなかった画像の数
+ */
+async function loadBoard(file, { driveFile = null, keepView = false } = {}) {
+  if (driveFile) file = await downloadFile(driveFile.id, driveFile.name);
+  const { meta: m, view, entries } = await parseBoardFile(file);
+  const oldView = { x: board.stage.x(), y: board.stage.y(), scale: board.scale };
+  const local = { locked: meta.locked, autoSync: meta.autoSync };
+  board.clear();
+  const failed = await placeEntries(board, entries);
+  // ファイルから開いた直後は、書き出し済みと同じ状態。
+  // ほかの端末の時計が進んでいると更新日時が「未来」になり、この端末での変更が古く見えるので、今の時刻までにそろえる
+  const now = new Date().toISOString();
+  if (m.updatedAt > now) m.updatedAt = now;
+  meta = { ...m, exportedAt: m.updatedAt };
+  if (keepView) Object.assign(meta, local);
+  // Drive から開いたら、そのファイルとつなげる（次の保存で上書きする）
+  if (driveFile) Object.assign(meta, { driveId: driveFile.id, driveName: driveFile.name, driveModified: driveFile.modifiedTime, driveAccount: driveFile.account });
+  if (keepView) board.setView(oldView.x, oldView.y, oldView.scale);
+  else {
+    if (view) board.setView(view.x, view.y, view.scale);
+    else board.fit();
+    // 開いた端末の画面サイズが違っても見えるように、画像が画面外なら全体表示にする
+    if (board.count && board.isOutOfView(board.allNodes())) board.fit();
+  }
+  history.reset(board.snapshot());
+  await saveFresh();
+  updateButtons();
+  return failed;
 }
 
 // ===== Google Drive =====
@@ -690,9 +724,11 @@ async function saveToDrive(asNew = false) {
       toast(t('toast.driveSaving'), 0);
     }
     await saveNow();
+    const rev = meta.rev || 0;
     const file = await buildBoardFile(meta, { x: board.stage.x(), y: board.stage.y(), scale: board.scale }, board.snapshot(), board.library);
     const res = await uploadBoard(file, { id, name: file.name });
-    Object.assign(meta, { driveId: res.id, driveName: res.name, driveModified: res.modifiedTime, driveAccount: account, exportedAt: new Date().toISOString() });
+    Object.assign(meta, { driveId: res.id, driveName: res.name, driveModified: res.modifiedTime, driveAccount: account, exportedAt: new Date().toISOString(), syncedRev: rev });
+    syncLoginAsked = false;
     updateButtons();
     saveSoon(0);
     if (id) toast(t('toast.driveOverwritten'));
@@ -824,6 +860,217 @@ async function newBoard() {
   updateButtons();
 }
 
+// ===== Google Drive の再読み込み・自動同期 =====
+// 自動同期は将来の有料版の機能。今は誰でも使える（有料化するときは PRO を利用者ごとの判定に変える）
+const PRO = true;
+const SYNC_PUSH_DELAY = 8000; // 最後の変更から、これだけ待ってから Drive に保存する（続けて変えたらまとめて1回）
+const SYNC_PULL_INTERVAL = 30000; // ほかの端末の変更を確かめる間隔
+let syncTimer = 0;
+let syncLoginAsked = false; // 「ログインしてください」のお知らせを出したか（1回だけ出す）
+const pointers = new Set(); // 画面に触れている指・押しているボタン（操作の途中でボードを入れ替えないため）
+document.addEventListener('pointerdown', (e) => pointers.add(e.pointerId), true);
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, (e) => pointers.delete(e.pointerId), true);
+window.addEventListener('blur', () => pointers.clear());
+
+/** 自動同期が働いているか（オンにしていて、Drive のファイルとつながっている） */
+function syncActive() {
+  return PRO && drive && !!meta.autoSync && !!meta.driveId;
+}
+/** Drive に保存していない変更があるか（時計のずれに左右されないよう、変更の回数で比べる） */
+function unsynced() {
+  return (meta.rev || 0) !== (meta.syncedRev || 0);
+}
+
+/** 起動時：自動同期がオンなら確かめ始める（ログインが要るなら、そう知らせる） */
+function startSync() {
+  if (!syncActive()) return;
+  if (!hasToken(meta.driveAccount)) syncNeedsLogin();
+}
+
+function syncNeedsLogin() {
+  if (syncLoginAsked) return;
+  syncLoginAsked = true;
+  toast(t('toast.syncLogin'), 8000);
+}
+
+/** 変更があったら、少し待ってから Drive に保存する */
+function scheduleSyncPush(delay = SYNC_PUSH_DELAY) {
+  if (!syncActive()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncPush, delay);
+}
+
+async function syncPush() {
+  if (!syncActive() || !unsynced()) return;
+  if (busy || !$('dialog').hidden) {
+    scheduleSyncPush(); // ほかの処理中・確認中なら後でやり直す
+    return;
+  }
+  if (!hasToken(meta.driveAccount)) {
+    syncNeedsLogin();
+    return;
+  }
+  busy = true;
+  let conflict = null;
+  try {
+    const info = await getFileInfo(meta.driveId);
+    if (!info) {
+      meta.autoSync = false;
+      updateButtons();
+      saveSoon(0);
+      toast(t('toast.syncMissing'), 6000);
+      return;
+    }
+    if (meta.driveModified && info.modifiedTime !== meta.driveModified) {
+      conflict = info; // ほかの端末でも変更されていた
+      return;
+    }
+    const startedAt = new Date().toISOString();
+    const rev = meta.rev || 0; // これより後の変更は、次の同期で送る
+    await saveNow();
+    const file = await buildBoardFile(meta, { x: board.stage.x(), y: board.stage.y(), scale: board.scale }, board.snapshot(), board.library);
+    const res = await uploadBoard(file, { id: meta.driveId, name: file.name });
+    Object.assign(meta, { driveName: res.name, driveModified: res.modifiedTime, exportedAt: startedAt, syncedRev: rev });
+    updateButtons();
+    saveSoon(0);
+  } catch (e) {
+    console.warn(e);
+    if (e?.code === 'auth') syncNeedsLogin();
+    else scheduleSyncPush(30000); // 通信の失敗などは、しばらくしてからやり直す
+  } finally {
+    busy = false;
+  }
+  if (conflict) await syncConflict(conflict);
+  else if (unsynced()) scheduleSyncPush();
+}
+
+/** ほかの端末の変更を確かめて、あれば読み込む（この端末に同期していない変更もあれば、どちらを残すか聞く） */
+async function syncPull() {
+  if (!syncActive() || busy || pointers.size || !$('dialog').hidden || !$('drive-dialog').hidden || document.hidden) return;
+  if (!hasToken(meta.driveAccount)) return;
+  let info;
+  try {
+    info = await getFileInfo(meta.driveId);
+  } catch (e) {
+    console.warn(e);
+    return;
+  }
+  if (!info || info.modifiedTime === meta.driveModified || busy || !syncActive()) return;
+  if (unsynced()) {
+    await syncConflict(info);
+    return;
+  }
+  // 指を置いている間は入れ替えない（次の確認で読み込む）
+  if (pointers.size) return;
+  busy = true;
+  try {
+    await loadBoard(null, { driveFile: { ...info, account: meta.driveAccount }, keepView: true });
+    toast(t('toast.syncPulled'));
+  } catch (e) {
+    console.warn(e);
+  } finally {
+    busy = false;
+  }
+}
+
+/** Drive とこの端末の両方で変更されていたとき：どちらを残すか聞く */
+async function syncConflict(info) {
+  hideToast();
+  const useDrive = await showDialog(t('dialog.syncConflict', { name: info.name }), t('sync.useDrive'), { cancelLabel: t('sync.useThis') });
+  if (dialogDismissed || !syncActive()) return; // 答えずに閉じたら、次の確認でもう一度聞く
+  if (useDrive) {
+    busy = true;
+    try {
+      toast(t('toast.loading'), 0);
+      await loadBoard(null, { driveFile: { ...info, account: meta.driveAccount }, keepView: true });
+      toast(t('toast.syncPulled'));
+    } catch (e) {
+      driveFailed(e, t('toast.loadFailed'));
+    } finally {
+      busy = false;
+    }
+  } else {
+    meta.driveModified = info.modifiedTime; // Drive 側の変更は消してよい、とみなして上書きする
+    scheduleSyncPush(0);
+  }
+}
+
+setInterval(syncPull, SYNC_PULL_INTERVAL);
+document.addEventListener('visibilitychange', () => !document.hidden && syncPull());
+window.addEventListener('focus', () => syncPull());
+
+/** メニューの「Google Drive から再読み込み」：つながっている Drive のファイルを読み込み直す */
+async function reloadFromDrive() {
+  if (busy || !meta.driveId) return;
+  try {
+    await getToken({ account: meta.driveAccount }); // 必要なら Google のログイン画面（ボタンを押した直後に呼ぶ）
+  } catch (e) {
+    driveFailed(e, t('toast.loginFailed'));
+    return;
+  }
+  syncLoginAsked = false;
+  if (busy) return;
+  busy = true;
+  try {
+    toast(t('toast.driveChecking'), 0);
+    const info = await getFileInfo(meta.driveId);
+    if (!info) {
+      hideToast();
+      toast(t('err.notFound'), 6000);
+      return;
+    }
+    if (info.modifiedTime === meta.driveModified && !unsynced()) {
+      toast(t('toast.reloadLatest'));
+      return;
+    }
+    if (unsynced()) {
+      hideToast();
+      const ok = await showDialog(t('dialog.reloadDiscard', { name: info.name }), t('load'));
+      if (!ok) return;
+    }
+    toast(t('toast.loading'), 0);
+    const failed = await loadBoard(null, { driveFile: { ...info, account: meta.driveAccount }, keepView: true });
+    toast(failed ? t('toast.loadedPartial', { n: failed }) : t('toast.reloaded'));
+  } catch (e) {
+    driveFailed(e, t('toast.loadFailed'));
+  } finally {
+    busy = false;
+  }
+}
+
+/** メニューの「自動同期」：オン・オフを切り替える（この端末だけの設定。ボードファイルには入れない） */
+async function toggleSync() {
+  if (meta.autoSync) {
+    meta.autoSync = false;
+    clearTimeout(syncTimer);
+    updateButtons();
+    saveSoon(0);
+    toast(t('toast.syncOff'));
+    return;
+  }
+  if (!meta.driveId) {
+    // まだ Drive に保存していなければ、まず保存してもらう（名前を決める・アカウントを選ぶ）
+    await saveToDrive();
+    if (!meta.driveId) return;
+  } else {
+    try {
+      await getToken({ account: meta.driveAccount });
+    } catch (e) {
+      driveFailed(e, t('toast.loginFailed'));
+      return;
+    }
+  }
+  syncLoginAsked = false;
+  // この機能より前からある、Drive に保存していない変更も送る
+  if (!unsynced() && meta.exportedAt && meta.exportedAt < meta.updatedAt) meta.rev = (meta.rev || 0) + 1;
+  meta.autoSync = true;
+  updateButtons();
+  saveSoon(0);
+  toast(t('toast.syncOn'), 4000);
+  await syncPull(); // 先にほかの端末の変更を確かめてから
+  scheduleSyncPush(0); // この端末の変更を送る
+}
+
 // ===== ボタンとメニューの動作 =====
 let menuAt = null; // 右クリックした位置（画像の追加先）
 
@@ -892,6 +1139,12 @@ function run(act) {
       break;
     case 'drive-open':
       openFromDrive();
+      break;
+    case 'drive-reload':
+      reloadFromDrive();
+      break;
+    case 'sync':
+      toggleSync();
       break;
     case 'lang': // 表示言語の切り替え（英語 ⇔ 日本語）
       setLang(lang === 'en' ? 'ja' : 'en');
@@ -1034,7 +1287,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (!$('dialog').hidden) {
-    if (e.key === 'Escape') closeDialog(false);
+    if (e.key === 'Escape') dismissDialog();
     if (e.key === 'Enter') closeDialog(true);
     return;
   }

@@ -91,6 +91,11 @@ export function getToken({ selectAccount = false, account = '' } = {}) {
   });
 }
 
+/** ログインし直さずに使える合鍵があるか（自動同期は、ボタンを押していないときに動くので、ログイン画面を出せない） */
+export function hasToken(account = '') {
+  return !!token && Date.now() < tokenExpires - 60_000 && (!account || !currentAccount || account === currentAccount);
+}
+
 /** 今の合鍵がどの Google アカウントのものか（メールアドレス） */
 async function fetchAccount() {
   try {
