@@ -167,11 +167,6 @@ export class Board {
     return this._preview || { x: this.stage.x(), y: this.stage.y(), scale: this.scale };
   }
 
-  /** 表示倍率（仮の表示中はその値）。画面の倍率表示に使う */
-  get displayScale() {
-    return this.view().scale;
-  }
-
   previewView(x, y, scale) {
     scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
     if (!this._preview) {

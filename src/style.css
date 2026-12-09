@@ -76,23 +76,6 @@ body:not(.touch) .touch-only {
   line-height: 1.9;
 }
 
-/* ===== 右下のズーム倍率 ===== */
-.zoom {
-  position: fixed;
-  right: 16px;
-  bottom: 14px;
-  font-size: 12px;
-  color: #6e6f76;
-  pointer-events: none;
-}
-body.touch .zoom {
-  bottom: calc(72px + var(--safe-bottom));
-}
-/* 選択中のボタンが出ている間は、ズーム倍率をその上に逃がす */
-body.touch.has-selection .zoom {
-  bottom: calc(120px + var(--safe-bottom));
-}
-
 /* ===== 右クリックメニュー ===== */
 .menu {
   position: fixed;
@@ -441,11 +424,11 @@ body:not(.drive) kbd.with-drive {
 body.locked #board {
   cursor: grab;
 }
-/* ロック中の表示（PC）：右下、ズーム倍率の上。スマホのツールバーと同じガラスの丸いボタンに青い鍵だけ。押すと解除 */
+/* ロック中の表示（PC）：右下。スマホのツールバーと同じガラスの丸いボタンに青い鍵だけ。押すと解除 */
 .lock-badge {
   position: fixed;
   right: 12px;
-  bottom: 38px;
+  bottom: 12px;
   z-index: 5;
   display: flex;
   align-items: center;
