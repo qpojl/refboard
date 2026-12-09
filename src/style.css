@@ -16,7 +16,7 @@
   --lift: 0px;
 }
 body.ios-chrome {
-  --lift: 4px;
+  --lift: 8px;
 }
 
 * {
