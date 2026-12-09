@@ -5,7 +5,6 @@ import Konva from 'konva';
 export const MIN_SCALE = 0.01; // 1%
 export const MAX_SCALE = 64; // 6400%
 const ACCENT = '#7b7bff';
-const ACCENT_SOFT = 'rgba(123,123,255,0.55)'; // 複数選択の1枚ずつの枠（全体の枠より控えめに）
 
 // 識別子を作る（http で開いたスマホでは crypto.randomUUID が使えないので予備あり）
 function newId() {
@@ -265,7 +264,7 @@ export class Board {
       height: attrs.height,
       perfectDrawEnabled: false,
       // 複数選択したときの、1枚ずつの枠（ズームしても 1px のまま）
-      stroke: ACCENT_SOFT,
+      stroke: ACCENT, // 全体の枠と同じ色・太さ（透かすと、どれが選ばれているか分かりにくかった）
       strokeWidth: 1,
       strokeScaleEnabled: false,
       strokeEnabled: false,
