@@ -61,6 +61,10 @@ body {
 .drive-files * {
   touch-action: pan-y;
 }
+.tb-scroll,
+.tb-scroll * {
+  touch-action: pan-x;
+}
 
 button {
   font: inherit;
@@ -185,9 +189,38 @@ body:not(.has-selection) .tb-sel {
     opacity: 0;
   }
 }
-/* 選んでいる間は 8 個並ぶので、1 個ずつを細くしてスマホの幅に収める */
-body.has-selection .toolbar button {
-  width: 40px;
+/* 選んでいる間：× 以外は横にスクロールできる部分に入れ、押しやすいよう間隔を空ける。
+   × は右端に固定。ツールバーの幅は画面からはみ出さない */
+body.has-selection .toolbar {
+  max-width: calc(100% - 24px);
+}
+.tb-sel {
+  min-width: 0;
+  align-items: center;
+}
+.tb-scroll {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  /* 端を少しぼかして、続きがあることを見せる */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 18px), transparent);
+  padding: 0 8px;
+}
+.tb-scroll::-webkit-scrollbar {
+  display: none;
+}
+.tb-scroll button {
+  flex: none;
+}
+.tb-sel > [data-act="deselect"] {
+  flex: none;
+  margin-left: 2px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0 21px 21px 0;
 }
 .toolbar button {
   display: flex;
