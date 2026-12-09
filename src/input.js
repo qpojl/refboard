@@ -19,7 +19,7 @@ export function isKey(e, ch) {
 
 const DRAG_THRESHOLD = 4; // これ以上動いたらドラッグとみなす（画面上の px）
 // スマホ：触れてからこの時間は、画像の移動や範囲選択を始めない（2本目の指が来てピンチになるのを待つ）
-const TOUCH_WAIT_MS = 100;
+const TOUCH_WAIT_MS = 60;
 const DOUBLE_TAP_MS = 350; // ダブルタップとみなす間隔
 const DOUBLE_TAP_PX = 30; // ダブルタップとみなす距離
 
