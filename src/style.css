@@ -254,8 +254,10 @@ body.touch .toast {
 
 /* ===== スマホ：「その他」で画面下から出るメニュー ===== */
 body.touch .menu {
-  left: 12px !important;
+  /* 画面いっぱいにせず、「その他」ボタンのある右に寄せる */
+  left: auto !important;
   right: 12px;
+  width: min(280px, calc(100% - 24px));
   top: auto !important;
   bottom: calc(68px + var(--lift) + var(--safe-bottom));
   min-width: 0;
