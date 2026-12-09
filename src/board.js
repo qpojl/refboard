@@ -36,6 +36,21 @@ export class Board {
     this.uiLayer = new Konva.Layer();
     this.stage.add(this.imageLayer, this.uiLayer);
 
+    // 複数選んだときの1枚ずつの枠。画像の上の層に、全体の枠と同じ 1px で描く
+    // （画像そのものに枠を付けると、Konva は枠を描いてから画像を重ねるので、枠の内側半分が隠れて細く見えた）
+    this.outlines = new Konva.Shape({
+      listening: false,
+      sceneFunc: (ctx) => {
+        if (this.selected.size < 2) return;
+        ctx.beginPath();
+        for (const n of this.selectedNodes()) ctx.rect(n.x(), n.y(), n.width() * n.scaleX(), n.height() * n.scaleY());
+        ctx.setAttr('strokeStyle', ACCENT);
+        ctx.setAttr('lineWidth', 1 / this.stage.scaleX()); // ズームしても画面上で 1px
+        ctx.stroke();
+      },
+    });
+    this.uiLayer.add(this.outlines);
+
     // 画像の元データ置き場：ID → { blob（元ファイルそのまま）, name, image（表示用）, url }
     // 削除しても「元に戻す」で戻せるよう、ここからは消さない（新規ボード・読み込みのときだけ空にする）
     /** @type {Map<string, {id:string, blob:Blob, name:string, image:CanvasImageSource, url?:string}>} */
@@ -263,11 +278,6 @@ export class Board {
       width: attrs.width,
       height: attrs.height,
       perfectDrawEnabled: false,
-      // 複数選択したときの、1枚ずつの枠（ズームしても 1px のまま）
-      stroke: ACCENT, // 全体の枠と同じ色・太さ（透かすと、どれが選ばれているか分かりにくかった）
-      strokeWidth: 1,
-      strokeScaleEnabled: false,
-      strokeEnabled: false,
     });
     this.imageLayer.add(node);
     return node;
@@ -329,10 +339,9 @@ export class Board {
     const next = new Set(this.locked ? [] : ids); // ロック中は選べない
     if (next.size === this.selected.size && [...next].every((id) => this.selected.has(id))) return;
     this.selected = next;
-    // 複数選んだときは、全体を囲む枠に加えて1枚ずつにも枠を付ける
-    const multi = next.size > 1;
-    for (const n of this.allNodes()) n.strokeEnabled(multi && next.has(n.id()));
+    // 複数選んだときは、全体を囲む枠に加えて1枚ずつにも枠を付ける（this.outlines が描く）
     this.tr.nodes(this.selectedNodes());
+    this.uiLayer.batchDraw();
     this.changed();
   }
 
