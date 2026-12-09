@@ -47,6 +47,21 @@ body {
   overscroll-behavior: none;
 }
 
+/* ダブルタップでページが拡大されないよう、すべての部品で指の操作をアプリ側だけで扱う
+   （html・body に付けるだけでは、iPhone・iPad の Safari はボタンなどの上でダブルタップすると拡大した）。
+   中身をスクロールする板（メニュー・Drive の一覧）だけは縦のスクロールを許す */
+*,
+*::before,
+*::after {
+  touch-action: none;
+}
+.menu,
+.menu *,
+.drive-files,
+.drive-files * {
+  touch-action: pan-y;
+}
+
 button {
   font: inherit;
   color: inherit;

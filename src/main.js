@@ -18,6 +18,25 @@ document.body.classList.toggle('ios-chrome', /CriOS|EdgiOS/.test(navigator.userA
 // その分だけ下にずらした位置で止めておく（上の余分が Safari の上のバーの裏に入って見える）。
 // 文字入力のキーボードなどでページがずれたら元の位置に戻す（ずれると指の位置と画像がずれる）
 const TOP_EXTRA = touch ? 120 : 0; // style.css の 120px と同じ
+// iPhone・iPad：ボタンなどを素早く2回押したとき、Safari がページを拡大しないようにする。
+// 2回目の指を離す動きを止め（止めると押したことにならないので、ボタンなら代わりに押す）。
+// キャンバスの上は止めない（ダブルタップの貼り付けは、タップの完了（click）を待って呼ぶため）
+if (touch) {
+  let lastTouchEnd = 0;
+  document.addEventListener(
+    'touchend',
+    (e) => {
+      const now = Date.now();
+      const quick = now - lastTouchEnd < 350;
+      lastTouchEnd = now;
+      if (!quick || e.target.closest?.('#board')) return;
+      e.preventDefault();
+      const btn = e.target.closest?.('button');
+      if (btn && !btn.disabled) btn.click();
+    },
+    { passive: false },
+  );
+}
 const keepScroll = () => (window.scrollX || window.scrollY !== TOP_EXTRA) && window.scrollTo(0, TOP_EXTRA);
 if (touch) {
   window.addEventListener('scroll', keepScroll);
