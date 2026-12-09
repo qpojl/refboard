@@ -22,6 +22,22 @@ const DRAG_THRESHOLD = 4; // これ以上動いたらドラッグとみなす（
 const TOUCH_WAIT_MS = 60;
 const DOUBLE_TAP_MS = 350; // ダブルタップとみなす間隔
 const DOUBLE_TAP_PX = 30; // ダブルタップとみなす距離
+const CATCH_UP = 0.35; // 最初にまとめて届いた指の動きに、1コマごとに追いつく割合
+
+/** action.debt（まだ反映していない指の動き）の一部を dx, dy に足して返す */
+function payDebt(action, dx, dy) {
+  const d = action.debt;
+  if (!d) return [dx, dy];
+  if (Math.hypot(d.x, d.y) < 0.5) {
+    action.debt = null;
+    return [dx + d.x, dy + d.y];
+  }
+  const px = d.x * CATCH_UP;
+  const py = d.y * CATCH_UP;
+  d.x -= px;
+  d.y -= py;
+  return [dx + px, dy + py];
+}
 
 export function setupInput(board, { onContextMenu, onEmptyTap }) {
   const el = board.container;
@@ -218,8 +234,18 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
       case 'pan':
         if (action.touch) {
           // スマホ（ロック中の1本指）：動かしている間は描き直さない
+          let dx = p.x - action.last.x;
+          let dy = p.y - action.last.y;
+          // iPhone は、指が少し動くまで最初の動きをまとめて遅れて渡してくる（5〜20px）。
+          // それを一度に動かすと最初の1コマで画面が飛ぶので、少し遅れて追いつくように数コマに分けて動かす
+          if (!action.started) {
+            action.started = true;
+            action.debt = { x: dx, y: dy };
+            dx = dy = 0;
+          }
+          [dx, dy] = payDebt(action, dx, dy);
           const v = board.view();
-          board.previewView(v.x + p.x - action.last.x, v.y + p.y - action.last.y, v.scale);
+          board.previewView(v.x + dx, v.y + dy, v.scale);
           trackPoint(p);
         } else {
           board.panBy(p.x - action.last.x, p.y - action.last.y);
@@ -290,6 +316,11 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     const done = action;
     action = null;
     setCursor('');
+    if (done?.type === 'pan' && done.touch && done.debt) {
+      // まだ追いついていない分を反映してから、滑らせる・描き直す
+      const v = board.view();
+      board.previewView(v.x + done.debt.x, v.y + done.debt.y, v.scale);
+    }
     if (done?.type === 'pan' && done.touch && startGlide(releaseVelocity())) {
       // ロック中の1本指で払った：滑り終わるまで描き直さない
     } else if (!glide) board.endPreview();
@@ -377,10 +408,23 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   function updatePinch() {
     const [a, b] = [...pointers.values()];
     const mid = midpoint(a, b);
-    let scale = action.startScale * (dist(a, b) / action.startDist);
+    let ratio = dist(a, b) / action.startDist;
+    // 1本指の移動と同じく、最初にまとめて届いた動きは一度に反映せず、数コマかけて追いつく
+    if (!action.started) {
+      action.started = true;
+      action.startMid = mid;
+      // 最初の動きの分だけ逆にずらしておき（画面は動かない）、そのずれを少しずつ小さくする
+      action.fix = { x: action.startMid.x - mid.x, y: action.startMid.y - mid.y, k: 1 / ratio };
+    }
+    const f = action.fix;
+    let scale = action.startScale * ratio * f.k;
     scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
     // 動かしている間は描き直さず、画面を絵として動かす（指を離したら描き直す）
-    board.previewView(mid.x - action.anchor.x * scale, mid.y - action.anchor.y * scale, scale);
+    board.previewView(mid.x + f.x - action.anchor.x * scale, mid.y + f.y - action.anchor.y * scale, scale);
+    f.x *= 1 - CATCH_UP;
+    f.y *= 1 - CATCH_UP;
+    f.k = Math.pow(f.k, 1 - CATCH_UP);
+    if (Math.abs(f.x) < 0.5 && Math.abs(f.y) < 0.5 && Math.abs(f.k - 1) < 0.002) action.fix = { x: 0, y: 0, k: 1 };
   }
 
   // ----- ホイールでズーム（カーソル位置を中心に） -----
