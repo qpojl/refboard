@@ -79,11 +79,15 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     });
     return true;
   }
-  /** 滑っているのを、その場で止める */
-  function stopGlide() {
+  /**
+   * 滑っているのを、その場で止める。keepPreview のときは描き直さず、仮の表示のまま続けて指で動かせるようにする
+   * （描き直しは元の画質の画像を描くので時間がかかり、その間に指が進んで、触れた瞬間に画面が飛んで見えるため）
+   */
+  function stopGlide(keepPreview) {
     if (!glide) return;
     glide = false;
-    board.endPreview(); // 今見えている位置で止めて描き直す
+    if (keepPreview) board.stopPreviewAnimation();
+    else board.endPreview(); // 今見えている位置で止めて描き直す
   }
 
   const local = (e) => {
@@ -96,7 +100,8 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   el.addEventListener('pointerdown', (e) => {
     const p = local(e);
     pendingTap = null;
-    stopGlide(); // 滑っている途中で触れたら止める
+    // 滑っている途中で触れたら止める。ロック中の1本指（キャンバスを動かすだけ）なら描き直さずにそのまま動かす
+    stopGlide(board.locked && e.pointerType === 'touch' && pointers.size === 0);
     // 他に触れている指がない（ブラウザが「最初の指」と判断した）のに、前の指の記録が残っている場合は捨てる。
     // iPhone・iPad の「ペースト」の表示中などは、指を離したことがページに届かないことがあり、
     // 記録が残ったままだと、次の1本指が2本目の指（ピンチ）扱いになり、ピンチも3本指扱いで効かなくなる
