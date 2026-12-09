@@ -531,6 +531,7 @@ async function openBoardFile(file, driveFile = null) {
 
 // ===== Google Drive =====
 function driveFailed(e, fallback) {
+  if (e?.code === 'cancel') return; // Google のログインをやめた・やり直した
   console.error(e);
   hideToast();
   toast(e instanceof DriveError ? e.message : fallback, 6000);
@@ -546,11 +547,19 @@ async function saveToDrive(asNew = false) {
     toast('ボードに画像がありません');
     return;
   }
+  // 必要なら Google のログイン画面が出る（ボタンを押した直後に呼ぶ必要がある）。
+  // 新しいファイルを作るときはアカウントを選んでもらい、上書きのときはそのファイルのアカウントを使う。
+  // ログインの間は「処理中」にしない（ログイン画面を閉じて返事が来なくても、もう一度押せるように）
+  let account;
+  try {
+    account = await getToken(asNew || !meta.driveId ? { selectAccount: true } : { account: meta.driveAccount });
+  } catch (e) {
+    driveFailed(e, 'Google にログインできませんでした');
+    return;
+  }
+  if (busy) return;
   busy = true;
   try {
-    // 必要なら Google のログイン画面が出る（ボタンを押した直後に呼ぶ必要がある）。
-    // 新しいファイルを作るときはアカウントを選んでもらい、上書きのときはそのファイルのアカウントを使う
-    const account = await getToken(asNew || !meta.driveId ? { selectAccount: true } : { account: meta.driveAccount });
     toast('Google Drive に保存中…', 0);
     let id = asNew ? null : meta.driveId;
     let created = false;
@@ -601,10 +610,16 @@ async function saveToDrive(asNew = false) {
 /** Google Drive から開く：このアプリで保存したボードの一覧を出す */
 async function openFromDrive() {
   if (busy) return;
-  busy = true;
   let files, account;
   try {
     account = await getToken({ selectAccount: true }); // どのアカウントの Drive から開くか選んでもらう
+  } catch (e) {
+    driveFailed(e, 'Google にログインできませんでした');
+    return;
+  }
+  if (busy) return;
+  busy = true;
+  try {
     toast('Google Drive を確認中…', 0);
     files = await listBoards();
     hideToast();
@@ -677,9 +692,15 @@ async function renameBoard() {
     return;
   }
   // Drive のファイル名も変える
-  busy = true;
   try {
     await getToken({ account: meta.driveAccount });
+  } catch (e) {
+    driveFailed(e, '名前は変わりましたが、Google Drive のファイル名は変えられませんでした');
+    return;
+  }
+  if (busy) return;
+  busy = true;
+  try {
     const res = await renameFile(meta.driveId, boardFileName(meta));
     Object.assign(meta, { driveName: res.name, driveModified: res.modifiedTime });
     updateButtons();

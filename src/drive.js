@@ -14,6 +14,7 @@ const FIELDS = 'id,name,modifiedTime,size';
 let token = null;
 let tokenExpires = 0;
 let tokenClient = null;
+let pendingReject = null; // 返事を待っているログインの取り消し（画面を閉じても返事が来ないことがあるため）
 let currentAccount = ''; // 今の合鍵の Google アカウント（メールアドレス）
 let gisPromise = null;
 
@@ -60,7 +61,15 @@ export function getToken({ selectAccount = false, account = '' } = {}) {
       return;
     }
     if (!tokenClient) tokenClient = oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {} });
+    // 前のログインの返事を待っていたら、それは捨てて新しくやり直す。
+    // Google の画面を閉じたときなどに返事が来ないままになり、ボタンが効かなくなるのを防ぐ
+    pendingReject?.(new DriveError('cancel', ''));
+    pendingReject = reject;
+    const done = () => {
+      if (pendingReject === reject) pendingReject = null;
+    };
     tokenClient.callback = async (res) => {
+      done();
       if (res.error) {
         reject(new DriveError('auth', 'Google にログインできませんでした'));
         return;
@@ -70,7 +79,11 @@ export function getToken({ selectAccount = false, account = '' } = {}) {
       currentAccount = await fetchAccount();
       resolve(currentAccount);
     };
-    tokenClient.error_callback = () => reject(new DriveError('auth', 'Google のログインが中断されました'));
+    tokenClient.error_callback = (err) => {
+      done();
+      // 画面を閉じただけなら、お知らせは出さない
+      reject(err?.type === 'popup_closed' ? new DriveError('cancel', '') : new DriveError('auth', 'Google のログイン画面を開けませんでした'));
+    };
     // select_account：アカウントを選ぶ画面を出す。login_hint：そのアカウントを自動で選ぶ
     tokenClient.requestAccessToken(selectAccount ? { prompt: 'select_account' } : { prompt: '', login_hint: account || undefined });
   });
