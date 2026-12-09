@@ -54,14 +54,21 @@ export class Board {
       borderStroke: ACCENT,
       borderStrokeWidth: 1,
       anchorStroke: ACCENT,
-      anchorFill: '#ffffff',
-      anchorStrokeWidth: 1,
-      anchorSize: touch ? 10 : 7,
-      anchorCornerRadius: touch ? 5 : 0,
+      anchorFill: ACCENT, // 角のハンドルは白ではなく差し色で塗る（目立ちすぎないように）
+      anchorStrokeWidth: 0,
+      anchorSize: touch ? 7 : 6,
+      anchorCornerRadius: touch ? 3.5 : 0,
       ignoreStroke: true,
       anchorStyleFunc: (anchor) => {
         // 指で掴みやすいように、見た目より広い範囲を反応させる（見た目は小さくても掴める範囲は変えない）
-        anchor.hitStrokeWidth(touch ? 34 : 10);
+        // 角を中心にした塗りつぶしの円の範囲で反応させる（線の太さで広げると、点と線の間に反応しない隙間ができた）
+        const r = touch ? 22 : 8;
+        anchor.hitFunc((ctx, shape) => {
+          ctx.beginPath();
+          ctx.arc(shape.width() / 2, shape.height() / 2, r, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.fillShape(shape);
+        });
       },
       // 画面上で 8px より小さくはしない
       boundBoxFunc: (oldBox, newBox) => (Math.abs(newBox.width) < 8 || Math.abs(newBox.height) < 8 ? oldBox : newBox),
