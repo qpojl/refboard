@@ -211,9 +211,12 @@ nav svg {
 nav svg circle {
   fill: currentColor;
 }
-/* 塗らない丸（写真のアイコンの太陽など） */
-nav svg circle.o {
-  fill: none;
+/* 重なり順のアイコン：動かす層を塗り、ほかの層は薄くする */
+nav svg .fill {
+  fill: currentColor;
+}
+nav svg .dim {
+  opacity: 0.55;
 }
 
 /* ===== お知らせ ===== */

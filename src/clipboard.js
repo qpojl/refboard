@@ -111,6 +111,11 @@ export function hasOwnCopy() {
 export function ownCopyIsCurrent() {
   return !!internal?.stayed;
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && internal) internal.stayed = false;
-});
+const leftApp = () => {
+  if (internal) internal.stayed = false;
+};
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && leftApp());
+// iPad の Split View・Slide Over などでは、ほかのアプリを使ってもこのページは隠れない（visibilitychange が来ない）。
+// そのままだと、ほかのアプリでコピーした画像ではなく、前にこのアプリでコピーした画像を確認なしで貼ってしまった。
+// ほかのアプリに触れるとこのページはフォーカスを失う（blur）ので、それでも切り替えたとみなす
+window.addEventListener('blur', leftApp);
