@@ -4,7 +4,7 @@ import { setupInput, isKey } from './input.js';
 import { addImageFiles, placeEntries } from './images.js';
 import { History } from './history.js';
 import { getBoard, getBlob, putBoard, putBlobs, deleteUnusedBlobs, requestPersist } from './storage.js';
-import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy } from './clipboard.js';
+import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy, ownCopyIsCurrent } from './clipboard.js';
 import { buildBoardFile, parseBoardFile, boardFileName, FILE_EXT, DEFAULT_NAME } from './boardfile.js';
 import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downloadFile, uploadBoard, renameFile, DriveError } from './drive.js';
 
@@ -387,6 +387,8 @@ window.addEventListener('paste', (e) => {
 // メニューの「貼り付け」：クリップボードを直接読む（ブラウザが許可を求めることがある）
 async function pasteFromMenu(at) {
   if (lockedNotice()) return;
+  // このアプリでコピーしたばかりなら、クリップボードを読まずに貼り付ける（iPhone の「ペースト」の確認が出ない）
+  if (ownCopyIsCurrent()) return pasteOwnCopy(board, at);
   let files;
   try {
     const items = await navigator.clipboard.read();

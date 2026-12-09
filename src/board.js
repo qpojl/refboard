@@ -200,6 +200,11 @@ export class Board {
       width: attrs.width,
       height: attrs.height,
       perfectDrawEnabled: false,
+      // 複数選択したときの、1枚ずつの枠（ズームしても 2px のまま）
+      stroke: ACCENT,
+      strokeWidth: 2,
+      strokeScaleEnabled: false,
+      strokeEnabled: false,
     });
     this.imageLayer.add(node);
     return node;
@@ -261,6 +266,9 @@ export class Board {
     const next = new Set(this.locked ? [] : ids); // ロック中は選べない
     if (next.size === this.selected.size && [...next].every((id) => this.selected.has(id))) return;
     this.selected = next;
+    // 複数選んだときは、全体を囲む枠に加えて1枚ずつにも枠を付ける
+    const multi = next.size > 1;
+    for (const n of this.allNodes()) n.strokeEnabled(multi && next.has(n.id()));
     this.tr.nodes(this.selectedNodes());
     this.changed();
   }

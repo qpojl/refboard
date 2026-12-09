@@ -49,6 +49,7 @@ export async function copySelection(board) {
   const top = board.library.get(nodes[nodes.length - 1].id());
   const img = top.image;
   internal = {
+    stayed: true, // コピーしてから、ほかのアプリに切り替えていないか
     entries,
     key: { width: img.naturalWidth || img.width, height: img.naturalHeight || img.height },
     systemOk: false,
@@ -101,3 +102,15 @@ export async function pasteOwnCopy(board, at) {
 export function hasOwnCopy() {
   return !!internal;
 }
+
+/**
+ * このアプリでコピーしてから、ほかのアプリに切り替えていないか。
+ * 切り替えていなければ、クリップボードの中身はこのアプリでコピーした画像のはずなので、
+ * クリップボードを読まずに（iPhone の「ペースト」の確認を出さずに）貼り付けられる
+ */
+export function ownCopyIsCurrent() {
+  return !!internal?.stayed;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && internal) internal.stayed = false;
+});
