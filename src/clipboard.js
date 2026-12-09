@@ -5,20 +5,22 @@
 // ・同時に、選んでいた画像すべての「元のファイル・大きさ・並び」をアプリの中に覚えておく。
 //   このアプリに貼り付けたときは、クリップボードの PNG ではなく、覚えておいた元のファイルを使う（画質を守るため）。
 import { placeEntries } from './images.js';
+import { decodeFull } from './mipmap.js';
 
 /** アプリの中に覚えておくコピー内容 */
 let internal = null; // { entries:[{blob,name,width,height,dx,dy}], key:{width,height}, systemOk:boolean }
 
-/** 表示用の画像を PNG にする（元が PNG ならそのまま） */
-function toPng(item) {
-  if (item.blob.type === 'image/png') return Promise.resolve(item.blob);
-  const img = item.image;
-  const w = img.naturalWidth || img.width;
-  const h = img.naturalHeight || img.height;
+/** 元の画像を PNG にする（元が PNG ならそのまま） */
+async function toPng(item) {
+  if (item.blob.type === 'image/png') return item.blob;
+  const img = await decodeFull(item.blob);
+  const w = img.width;
+  const h = img.height;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   c.getContext('2d').drawImage(img, 0, 0);
+  img.close?.();
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG に変換できませんでした'))), 'image/png'));
 }
 
@@ -47,10 +49,9 @@ export async function copySelection(board) {
 
   // クリップボードに入れるのは一番手前の1枚
   const top = board.library.get(nodes[nodes.length - 1].id());
-  const img = top.image;
   internal = {
     entries,
-    key: { width: img.naturalWidth || img.width, height: img.naturalHeight || img.height },
+    key: { width: top.source.width, height: top.source.height },
     systemOk: false,
   };
 

@@ -2,26 +2,14 @@
 // 画質を守るため、元のファイル（Blob）はそのまま持ち、縮小や再圧縮はしない。
 
 import { t } from './i18n.js';
+import { createSource, limited } from './mipmap.js';
 
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
-/** 画像ファイルを表示できる形にする */
+/** 画像ファイルを表示できる形にする（元のファイルはそのまま、表示用の縮小画像を作る。同時に読むのは数枚まで：メモリを使いすぎないように） */
 export async function decode(file) {
-  if (file.type === 'image/gif') {
-    // GIF は最初のコマだけを静止画として表示する（元ファイルはそのまま保存）
-    const bitmap = await createImageBitmap(file);
-    return { image: bitmap, width: bitmap.width, height: bitmap.height };
-  }
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.src = url;
-  try {
-    await img.decode();
-  } catch (e) {
-    URL.revokeObjectURL(url);
-    throw e;
-  }
-  return { image: img, url, width: img.naturalWidth, height: img.naturalHeight };
+  const source = await limited(() => createSource(file), 3);
+  return { source, width: source.width, height: source.height };
 }
 
 /**
@@ -58,8 +46,7 @@ export async function addImageFiles(board, files, at) {
         board.addImage({
           blob: d.file,
           name: d.file.name || t('pastedImage'),
-          image: d.image,
-          url: d.url,
+          source: d.source,
           width: d.width,
           height: d.height,
           x,
@@ -137,7 +124,7 @@ export async function placeEntries(board, entries) {
       continue;
     }
     const { e, d } = r;
-    board.addImage({ id: e.id, blob: e.blob, name: e.name, image: d.image, url: d.url, x: e.x, y: e.y, width: e.width, height: e.height });
+    board.addImage({ id: e.id, blob: e.blob, name: e.name, source: d.source, x: e.x, y: e.y, width: e.width, height: e.height });
   }
   return failed;
 }

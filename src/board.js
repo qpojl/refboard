@@ -2,6 +2,9 @@
 // 画面の操作（マウスやタッチ）は input.js、ボタンやメニューは main.js が担当する。
 import Konva from 'konva';
 
+// ?css=1 で開くと、指で動かしている間は以前の方式（描き直さず、画面の絵を拡大縮小するだけ）にする（比べる用）
+const CSS_PREVIEW = new URLSearchParams(location.search).has('css');
+
 export const MIN_SCALE = 0.01; // 1%
 export const MAX_SCALE = 64; // 6400%
 const ACCENT = '#7b7bff';
@@ -51,9 +54,9 @@ export class Board {
     });
     this.uiLayer.add(this.outlines);
 
-    // 画像の元データ置き場：ID → { blob（元ファイルそのまま）, name, image（表示用）, url }
+    // 画像の元データ置き場：ID → { blob（元ファイルそのまま）, name, source（表示用の縮小画像の一式。mipmap.js） }
     // 削除しても「元に戻す」で戻せるよう、ここからは消さない（新規ボード・読み込みのときだけ空にする）
-    /** @type {Map<string, {id:string, blob:Blob, name:string, image:CanvasImageSource, url?:string}>} */
+    /** @type {Map<string, {id:string, blob:Blob, name:string, source:import('./mipmap.js').ImageSource}>} */
     this.library = new Map();
     /** 選択中の画像の ID */
     this.selected = new Set();
@@ -169,6 +172,15 @@ export class Board {
 
   previewView(x, y, scale) {
     scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+    if (!CSS_PREVIEW) {
+      // 表示用の縮小画像で軽く描けるので、動かしている間も毎回本当に描き直す（画面の外にあった画像も途切れずに見える）
+      if (!this._moving) {
+        this._moving = true;
+        this.uiLayer.listening(false); // Konva が指の動きのたびに行う当たり判定（重い）を止める
+      }
+      this.setView(x, y, scale);
+      return;
+    }
     if (!this._preview) {
       this._previewFrom = { x: this.stage.x(), y: this.stage.y(), scale: this.scale };
       // 動かしている間は、Konva が指の動きのたびに行う当たり判定（画面の色を読み出すので重い）を止める
@@ -188,6 +200,11 @@ export class Board {
   }
 
   endPreview() {
+    if (this._moving) {
+      this._moving = false;
+      this.uiLayer.listening(true);
+      return;
+    }
     if (!this._preview) return;
     const { x, y, scale } = this._preview;
     this._preview = null;
@@ -265,7 +282,8 @@ export class Board {
    */
   addImage(data) {
     const id = data.id || newId();
-    this.library.set(id, { id, blob: data.blob, name: data.name, image: data.image, url: data.url });
+    data.source.onReady = () => this.imageLayer.batchDraw(); // 大きい段ができたら描き直す
+    this.library.set(id, { id, blob: data.blob, name: data.name, source: data.source });
     const node = this._createNode(id, data);
     this.changed();
     return node;
@@ -274,15 +292,31 @@ export class Board {
   _createNode(id, attrs) {
     const node = new Konva.Image({
       id,
-      image: this.library.get(id).image,
       x: attrs.x,
       y: attrs.y,
       width: attrs.width,
       height: attrs.height,
       perfectDrawEnabled: false,
+      // 画面上の大きさに合った表示用の画像で描く（画面の外にある画像は描かない）
+      sceneFunc: (ctx, shape) => this._drawImage(ctx, shape),
     });
     this.imageLayer.add(node);
     return node;
+  }
+
+  _drawImage(ctx, shape) {
+    const source = this.library.get(shape.id())?.source;
+    if (!source) return;
+    const k = this.stage.scaleX();
+    const w = shape.width() * shape.scaleX();
+    const h = shape.height() * shape.scaleY();
+    // 画面上の位置（画面の外なら描かない。大きい段を作り始めてしまわないように）
+    const sx = this.stage.x() + shape.x() * k;
+    const sy = this.stage.y() + shape.y() * k;
+    if (sx > this.stage.width() || sy > this.stage.height() || sx + w * k < 0 || sy + h * k < 0) return;
+    const ratio = this.imageLayer.getCanvas().getPixelRatio();
+    const img = source.pick(Math.max(w, h) * k * ratio);
+    if (img) ctx.drawImage(img, 0, 0, shape.width(), shape.height());
   }
 
   /** 今の配置の記録（奥から手前の順）。元に戻す・保存・書き出しに使う */
@@ -310,10 +344,7 @@ export class Board {
   clear() {
     this.select([]);
     this.imageLayer.destroyChildren();
-    for (const item of this.library.values()) {
-      if (item.url) URL.revokeObjectURL(item.url);
-      item.image?.close?.(); // GIF 用の ImageBitmap を解放
-    }
+    for (const item of this.library.values()) item.source?.dispose(); // 表示用の画像を解放
     this.library.clear();
     this.changed();
   }
