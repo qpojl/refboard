@@ -918,7 +918,7 @@ for (const btn of document.querySelectorAll('.toolbar button, #lock-badge')) {
 // 選択用の中身の、横にスクロールできる部分。続きがあると分かるように：
 // (1) 右端のボタンが半分だけ見える幅にする　(2) 最初の数回だけ、出たときに少し右へ動かして戻す
 const selScroll = document.querySelector('.tb-scroll');
-const NUDGE_KEY = 'selNudge';
+const NUDGE_KEY = 'selNudge2'; // 動きを変えたので数え直す
 function fitSelectionScroll() {
   selScroll.style.width = '';
   const buttons = selScroll.querySelectorAll('button');
@@ -937,13 +937,27 @@ function onSelectionBarShown() {
   const count = Number(localStorage.getItem(NUDGE_KEY) || 0);
   if (count >= 3 || selScroll.scrollWidth <= selScroll.clientWidth + 1) return;
   localStorage.setItem(NUDGE_KEY, String(count + 1));
-  // スクロール位置ではなく、ボタンを左へずらして戻す動き（滑らかなスクロールはブラウザによって効かないため）
-  for (const b of selScroll.querySelectorAll('button')) {
-    b.animate(
-      [{ transform: 'translateX(0)' }, { transform: 'translateX(-40px)', offset: 0.45 }, { transform: 'translateX(0)' }],
-      { duration: 800, delay: 250, easing: 'ease-in-out' },
-    );
-  }
+  // 一番右の項目が見える位置から、一番左へスクロールして戻る動き（ゆっくり動き出して加速し、最後は静かに止まる）
+  const max = selScroll.scrollWidth - selScroll.clientWidth;
+  selScroll.scrollLeft = max;
+  let cancelled = false;
+  const stop = () => (cancelled = true);
+  selScroll.addEventListener('pointerdown', stop, { once: true });
+  const start = performance.now() + 180;
+  const DURATION = 650;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const step = (now) => {
+    if (cancelled) return;
+    const t = Math.min(1, Math.max(0, (now - start) / DURATION));
+    selScroll.scrollLeft = max * (1 - ease(t));
+    if (t < 1) requestAnimationFrame(step);
+    else selScroll.removeEventListener('pointerdown', stop);
+  };
+  requestAnimationFrame(step);
+  // 念のため：画面の描き直しが止まっていても、最後は一番左に戻しておく
+  setTimeout(() => {
+    if (!cancelled) selScroll.scrollLeft = 0;
+  }, 180 + DURATION + 400);
 }
 window.addEventListener('resize', () => document.body.classList.contains('has-selection') && fitSelectionScroll());
 
