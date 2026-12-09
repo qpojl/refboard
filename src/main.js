@@ -945,7 +945,7 @@ function onSelectionBarShown() {
   selScroll.scrollLeft = max;
   let finished = false;
   const start = performance.now();
-  const DURATION = 400;
+  const DURATION = 320; // ツールバーがふわっと出る動き（style.css の tb-in）と同じ長さ
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const step = (now) => {
     if (finished) return;
