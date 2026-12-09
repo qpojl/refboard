@@ -14,6 +14,7 @@ const FIELDS = 'id,name,modifiedTime,size';
 let token = null;
 let tokenExpires = 0;
 let tokenClient = null;
+let currentAccount = ''; // 今の合鍵の Google アカウント（メールアドレス）
 let gisPromise = null;
 
 /** Drive の設定（クライアント ID）が済んでいるか */
@@ -41,9 +42,16 @@ export function preloadDrive() {
 /**
  * 使える合鍵（アクセストークン）を用意する。必要なら Google のログイン画面を出す。
  * ログイン画面はボタンを押した直後でないと出せないため、クリックやキー操作の処理の「最初」に呼ぶこと
+ * @param {object} [opt]
+ * @param {boolean} [opt.selectAccount] Google アカウントを選ぶ画面を必ず出す（新しく保存する・開くとき）
+ * @param {string} [opt.account] このアカウント（メールアドレス）で使う（上書き保存のとき）
+ * @returns {Promise<string>} 使っているアカウントのメールアドレス（分からなければ空）
  */
-export function getToken() {
-  if (token && Date.now() < tokenExpires - 60_000) return Promise.resolve(token);
+export function getToken({ selectAccount = false, account = '' } = {}) {
+  const valid = token && Date.now() < tokenExpires - 60_000;
+  if (valid && !selectAccount && (!account || !currentAccount || account === currentAccount)) {
+    return Promise.resolve(currentAccount);
+  }
   return new Promise((resolve, reject) => {
     const oauth2 = window.google?.accounts?.oauth2;
     if (!oauth2) {
@@ -52,18 +60,31 @@ export function getToken() {
       return;
     }
     if (!tokenClient) tokenClient = oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {} });
-    tokenClient.callback = (res) => {
+    tokenClient.callback = async (res) => {
       if (res.error) {
         reject(new DriveError('auth', 'Google にログインできませんでした'));
         return;
       }
       token = res.access_token;
       tokenExpires = Date.now() + Number(res.expires_in || 3600) * 1000;
-      resolve(token);
+      currentAccount = await fetchAccount();
+      resolve(currentAccount);
     };
     tokenClient.error_callback = () => reject(new DriveError('auth', 'Google のログインが中断されました'));
-    tokenClient.requestAccessToken({ prompt: '' });
+    // select_account：アカウントを選ぶ画面を出す。login_hint：そのアカウントを自動で選ぶ
+    tokenClient.requestAccessToken(selectAccount ? { prompt: 'select_account' } : { prompt: '', login_hint: account || undefined });
   });
+}
+
+/** 今の合鍵がどの Google アカウントのものか（メールアドレス） */
+async function fetchAccount() {
+  try {
+    const res = await fetch(`${API}/about?fields=user(emailAddress)`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return '';
+    return (await res.json()).user?.emailAddress || '';
+  } catch {
+    return '';
+  }
 }
 
 export class DriveError extends Error {

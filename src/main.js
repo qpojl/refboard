@@ -512,7 +512,7 @@ async function openBoardFile(file, driveFile = null) {
     const failed = await placeEntries(board, entries);
     meta = { ...m, exportedAt: m.updatedAt }; // ファイルから開いた直後は、書き出し済みと同じ状態
     // Drive から開いたら、そのファイルとつなげる（次の保存で上書きする）
-    if (driveFile) Object.assign(meta, { driveId: driveFile.id, driveName: driveFile.name, driveModified: driveFile.modifiedTime });
+    if (driveFile) Object.assign(meta, { driveId: driveFile.id, driveName: driveFile.name, driveModified: driveFile.modifiedTime, driveAccount: driveFile.account });
     if (view) board.setView(view.x, view.y, view.scale);
     else board.fit();
     // 開いた端末の画面サイズが違っても見えるように、画像が画面外なら全体表示にする
@@ -548,7 +548,9 @@ async function saveToDrive(asNew = false) {
   }
   busy = true;
   try {
-    await getToken(); // 必要なら Google のログイン画面が出る（ボタンを押した直後に呼ぶ必要がある）
+    // 必要なら Google のログイン画面が出る（ボタンを押した直後に呼ぶ必要がある）。
+    // 新しいファイルを作るときはアカウントを選んでもらい、上書きのときはそのファイルのアカウントを使う
+    const account = await getToken(asNew || !meta.driveId ? { selectAccount: true } : { account: meta.driveAccount });
     toast('Google Drive に保存中…', 0);
     let id = asNew ? null : meta.driveId;
     let created = false;
@@ -584,11 +586,11 @@ async function saveToDrive(asNew = false) {
     await saveNow();
     const file = await buildBoardFile(meta, { x: board.stage.x(), y: board.stage.y(), scale: board.scale }, board.snapshot(), board.library);
     const res = await uploadBoard(file, { id, name: file.name });
-    Object.assign(meta, { driveId: res.id, driveName: res.name, driveModified: res.modifiedTime, exportedAt: new Date().toISOString() });
+    Object.assign(meta, { driveId: res.id, driveName: res.name, driveModified: res.modifiedTime, driveAccount: account, exportedAt: new Date().toISOString() });
     updateButtons();
     saveSoon(0);
     if (id) toast('上書き保存しました');
-    else toast(`Google Drive に「${res.name}」として保存しました`, 4000);
+    else toast(`Google Drive${account ? `（${account}）` : ''}に「${res.name}」として保存しました`, 4000);
   } catch (e) {
     driveFailed(e, 'Google Drive に保存できませんでした');
   } finally {
@@ -600,9 +602,9 @@ async function saveToDrive(asNew = false) {
 async function openFromDrive() {
   if (busy) return;
   busy = true;
-  let files;
+  let files, account;
   try {
-    await getToken();
+    account = await getToken({ selectAccount: true }); // どのアカウントの Drive から開くか選んでもらう
     toast('Google Drive を確認中…', 0);
     files = await listBoards();
     hideToast();
@@ -613,16 +615,17 @@ async function openFromDrive() {
     busy = false;
   }
   if (files.length === 0) {
-    toast('Google Drive に、このアプリで保存したボードがありません', 4000);
+    toast(`${account ? `${account} の ` : ''}Google Drive に、このアプリで保存したボードがありません`, 5000);
     return;
   }
-  const f = await pickDriveFile(files);
-  if (f) openBoardFile(null, f);
+  const f = await pickDriveFile(files, account);
+  if (f) openBoardFile(null, { ...f, account });
 }
 
 // ファイルの一覧から1つ選んでもらう。やめたら null
 let driveResolve = null;
-function pickDriveFile(files) {
+function pickDriveFile(files, account) {
+  $('drive-title').textContent = account ? `Google Drive から開く（${account}）` : 'Google Drive から開く';
   const ul = $('drive-files');
   ul.replaceChildren();
   const fmt = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' });
@@ -676,7 +679,7 @@ async function renameBoard() {
   // Drive のファイル名も変える
   busy = true;
   try {
-    await getToken();
+    await getToken({ account: meta.driveAccount });
     const res = await renameFile(meta.driveId, boardFileName(meta));
     Object.assign(meta, { driveName: res.name, driveModified: res.modifiedTime });
     updateButtons();
