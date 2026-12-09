@@ -151,16 +151,60 @@ export class Board {
     scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
     if (!this._preview) this._previewFrom = { x: this.stage.x(), y: this.stage.y(), scale: this.scale };
     this._preview = { x, y, scale };
-    const f = this._previewFrom;
-    const k = scale / f.scale;
     const el = this.stage.content;
     el.style.transformOrigin = '0 0';
     el.style.willChange = 'transform';
-    el.style.transform = `translate(${x - f.x * k}px, ${y - f.y * k}px) scale(${k})`;
+    el.style.transform = this._previewTransform(x, y, scale);
     this.changed();
   }
 
+  /** 仮の表示の transform（_previewFrom からの移動と拡大） */
+  _previewTransform(x, y, scale) {
+    const f = this._previewFrom;
+    const k = scale / f.scale;
+    return `translate(${x - f.x * k}px, ${y - f.y * k}px) scale(${k})`;
+  }
+
+  /**
+   * 仮の表示のまま、points（等間隔の時刻ごとの表示位置 {x, y}）をたどって duration ミリ秒で動かす。
+   * 動かすのはブラウザのアニメーション（Web Animations）に任せる。iPhone では Safari の描き直しの回数（1秒に60回）
+   * とは別に、画面の書き換えの速さ（120Hz の機種は 120回）で動く。終わったら onDone を呼ぶ
+   */
+  animatePreview(points, duration, onDone) {
+    this.stopPreviewAnimation();
+    if (!this._preview || points.length < 2) return onDone?.();
+    const scale = this._preview.scale;
+    const el = this.stage.content;
+    const anim = el.animate(
+      points.map((p) => ({ transform: this._previewTransform(p.x, p.y, scale) })),
+      { duration, easing: 'linear', fill: 'forwards' },
+    );
+    this._anim = anim;
+    const last = points[points.length - 1];
+    anim.onfinish = () => {
+      if (this._anim !== anim) return;
+      this._anim = null;
+      this.previewView(last.x, last.y, scale);
+      anim.cancel();
+      onDone?.();
+    };
+  }
+
+  /** 動いている途中のアニメーションを、今見えている位置で止める */
+  stopPreviewAnimation() {
+    const anim = this._anim;
+    if (!anim) return;
+    this._anim = null;
+    const m = new DOMMatrix(getComputedStyle(this.stage.content).transform);
+    anim.cancel();
+    if (!this._preview) return;
+    const f = this._previewFrom;
+    const k = m.a; // 拡大率（変わらない）
+    this.previewView(m.e + f.x * k, m.f + f.y * k, this._preview.scale);
+  }
+
   endPreview() {
+    this.stopPreviewAnimation();
     if (!this._preview) return;
     const { x, y, scale } = this._preview;
     this._preview = null;

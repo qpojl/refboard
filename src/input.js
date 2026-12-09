@@ -38,13 +38,13 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   // ----- 惰性（スマホ）：指を払って離したら、キャンバスが少し滑ってから止まる -----
   // 指の動き（2本指は中点）を少し覚えておき、離したときの速さで滑らせる。滑っている間も描き直さない（previewView）
   let track = []; // 最近の指の位置：{ t, x, y }
-  let glide = 0; // 滑っている間の requestAnimationFrame の番号（0 なら止まっている）
+  let glide = false; // 滑っている途中か
   const trackPoint = (p) => {
     const t = performance.now();
     track.push({ t, x: p.x, y: p.y });
     while (track.length > 2 && t - track[0].t > 100) track.shift();
   };
-  /** 離したときの指の速さ（px/ms）。最後に動いてから少し止めていたら 0 */
+  /** 離したときの指の速さ（px/ms）。最後に動いてから少し止めていたら null */
   const releaseVelocity = () => {
     const now = performance.now();
     const last = track[track.length - 1];
@@ -57,33 +57,33 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   /** 速さ v で滑らせる。速さが小さければ何もしないで false を返す */
   function startGlide(v) {
     if (!v || Math.hypot(v.x, v.y) < 0.3) return false;
-    let { x, y } = v;
-    let prev = performance.now();
-    const step = (now) => {
-      const dt = Math.min(32, now - prev);
-      prev = now;
-      const view = board.view();
-      board.previewView(view.x + x * dt, view.y + y * dt, view.scale);
-      const k = Math.pow(0.995, dt); // だんだん遅くする
-      x *= k;
-      y *= k;
-      if (Math.hypot(x, y) < 0.02) {
-        glide = 0;
-        board.endPreview();
-        board.changed();
-        return;
-      }
-      glide = requestAnimationFrame(step);
-    };
-    glide = requestAnimationFrame(step);
+    // iOS のスクロールと同じ減り方：1ミリ秒ごとに速さが 0.998 倍になる。止まるまでの道のりを先に計算し、
+    // 動かすのはブラウザのアニメーションに任せる（1コマずつ JS で描かないので、120Hz の画面ではその速さで動く）
+    const DECAY = 0.998;
+    const lnK = Math.log(DECAY);
+    const speed = Math.hypot(v.x, v.y);
+    const duration = Math.min(2500, Math.log(0.02 / speed) / lnK); // 速さが 0.02px/ms になるまで
+    const start = board.view();
+    const points = [];
+    const N = 48;
+    for (let i = 0; i <= N; i++) {
+      const t = (duration * i) / N;
+      const d = (Math.pow(DECAY, t) - 1) / lnK; // t ミリ秒で進む距離（速さ 1 のとき）
+      points.push({ x: start.x + v.x * d, y: start.y + v.y * d });
+    }
+    glide = true;
+    board.animatePreview(points, duration, () => {
+      glide = false;
+      board.endPreview();
+      board.changed();
+    });
     return true;
   }
   /** 滑っているのを、その場で止める */
   function stopGlide() {
     if (!glide) return;
-    cancelAnimationFrame(glide);
-    glide = 0;
-    board.endPreview();
+    glide = false;
+    board.endPreview(); // 今見えている位置で止めて描き直す
   }
 
   const local = (e) => {
