@@ -952,6 +952,32 @@ if (new URLSearchParams(location.search).has('debug')) {
   let downP = null;
   let first = null;
   let moves = 0;
+  let tDown = 0;
+  let tP = null;
+  let tFirst = null;
+  let tMoves = 0;
+  // 同じ指の動きを touch イベント側でも測る（pointer イベントより早く届くかを見る）
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      tDown = performance.now();
+      tP = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      tFirst = null;
+      tMoves = 0;
+    },
+    { passive: true },
+  );
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!tP) return;
+      tMoves++;
+      const c = e.touches[0];
+      if (!tFirst) tFirst = { dt: performance.now() - tDown, d: Math.hypot(c.clientX - tP.x, c.clientY - tP.y) };
+    },
+    { passive: true },
+  );
   let frames = [];
   let lastF = 0;
   let rafId = 0;
@@ -985,6 +1011,7 @@ if (new URLSearchParams(location.search).has('debug')) {
       const max = Math.round(Math.max(0, ...frames));
       box.textContent =
         `1回目の move: ${first ? `${Math.round(first.dt)}ms 後, ${Math.round(first.d)}px` : 'なし'}\n` +
+        `touchmove: ${tFirst ? `${Math.round(tFirst.dt)}ms 後, ${Math.round(tFirst.d)}px` : 'なし'}  数: ${tMoves}\n` +
         `move の数: ${moves}  最長のコマ: ${max}ms\n` +
         `最初のコマの間隔(ms): ${f}`;
     }, 300);
