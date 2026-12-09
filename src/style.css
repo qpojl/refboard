@@ -202,6 +202,8 @@ body.has-selection .toolbar {
   display: flex;
   gap: 10px;
   min-width: 0;
+  flex: none;
+  max-width: calc(100vw - 24px - 70px); /* × の分を残す（実際の幅は main.js が、右端のボタンが半分見えるように決める） */
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior: contain;

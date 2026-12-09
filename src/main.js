@@ -120,7 +120,9 @@ function touched() {
 let keepSelectionBar = false;
 function placeSelectionBar() {
   const has = board.selected.size > 0;
+  const wasShown = document.body.classList.contains('has-selection');
   document.body.classList.toggle('has-selection', has || keepSelectionBar);
+  if (!wasShown && (has || keepSelectionBar)) onSelectionBarShown();
   for (const b of document.querySelectorAll('.tb-sel [data-act]')) {
     if (!['undo', 'deselect', 'paste'].includes(b.dataset.act)) b.disabled = !has;
   }
@@ -913,6 +915,38 @@ for (const btn of document.querySelectorAll('.toolbar button, #lock-badge')) {
     if (touch) placeSelectionBar();
   });
 }
+// 選択用の中身の、横にスクロールできる部分。続きがあると分かるように：
+// (1) 右端のボタンが半分だけ見える幅にする　(2) 最初の数回だけ、出たときに少し右へ動かして戻す
+const selScroll = document.querySelector('.tb-scroll');
+const NUDGE_KEY = 'selNudge';
+function fitSelectionScroll() {
+  selScroll.style.width = '';
+  const buttons = selScroll.querySelectorAll('button');
+  if (buttons.length < 2) return;
+  const step = buttons[1].offsetLeft - buttons[0].offsetLeft; // ボタン1個＋間隔
+  const btnW = buttons[0].offsetWidth;
+  const pad = buttons[0].offsetLeft;
+  const avail = selScroll.clientWidth;
+  if (selScroll.scrollWidth <= avail + 1) return; // 全部並ぶ（iPad など）
+  const n = Math.max(1, Math.floor((avail - pad - btnW / 2) / step));
+  selScroll.style.width = `${pad + n * step + btnW / 2}px`;
+}
+function onSelectionBarShown() {
+  selScroll.scrollLeft = 0;
+  fitSelectionScroll();
+  const count = Number(localStorage.getItem(NUDGE_KEY) || 0);
+  if (count >= 3 || selScroll.scrollWidth <= selScroll.clientWidth + 1) return;
+  localStorage.setItem(NUDGE_KEY, String(count + 1));
+  // スクロール位置ではなく、ボタンを左へずらして戻す動き（滑らかなスクロールはブラウザによって効かないため）
+  for (const b of selScroll.querySelectorAll('button')) {
+    b.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(-40px)', offset: 0.45 }, { transform: 'translateX(0)' }],
+      { duration: 800, delay: 250, easing: 'ease-in-out' },
+    );
+  }
+}
+window.addEventListener('resize', () => document.body.classList.contains('has-selection') && fitSelectionScroll());
+
 // キャンバスに触れたら、選択用の中身を出したままにするのをやめる
 boardEl.addEventListener('pointerdown', () => {
   if (!keepSelectionBar) return;
