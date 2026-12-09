@@ -391,6 +391,15 @@ body:not(.drive) kbd.with-drive {
 }
 
 /* ===== ロック ===== */
+/* スマホ：キャンバスをブラウザの下のバー（iPhone の Safari のアドレスバーなど）の裏まで広げる。
+   ツールバーなどの部品は今までどおりバーの上に置く */
+@supports (height: 100lvh) {
+  body.touch #board {
+    bottom: auto;
+    height: 100lvh;
+  }
+}
+
 body.locked #board {
   cursor: grab;
 }

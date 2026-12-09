@@ -287,7 +287,7 @@ function redo() {
 
 // ===== 画像の追加 =====
 function screenCenter() {
-  return { x: boardEl.clientWidth / 2, y: boardEl.clientHeight / 2 };
+  return { x: boardEl.clientWidth / 2, y: board.visibleHeight() / 2 };
 }
 
 async function addFiles(files, at = screenCenter()) {
