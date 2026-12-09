@@ -96,6 +96,7 @@ PC の操作は PureRef 2.1 の初期設定のショートカットに合わせ�
 - ボードファイル：拡張子は仮に `.json`（`boardfile.js` の FILE_EXT）。ファイル名は `refboard_日付_時刻.json`
 - Google Drive への直接保存（`src/drive.js`）：Google Drive API をブラウザから直接呼ぶ。権限は drive.file（このアプリで作った・開いたファイルだけ）。ログインは Google Identity Services のトークン方式（ページを開き直すと、最初の保存時に Google の画面が一瞬出る）
   - 保存したファイルの ID を meta.driveId に覚え、次から上書き。ほかの端末で更新されていたら確認を出す。「Google Drive から開く…」はこのアプリで保存したファイルの一覧（appProperties refboard=1）
+  - ボードの名前：メニューの「名前を変更…」。ファイル名（書き出し・Drive）は「名前.json」、名前が「無題のボード」のままなら日付入り。Drive とつながっていれば Drive のファイル名も変える。タブの名前にも出す
   - Ctrl+S とスマホのツールバー「保存」は Drive への保存。メニューに「上書き保存（ファイル名）」「Google Drive に新しく保存」「Google Drive から開く…」
   - drive.js の CLIENT_ID（Google Cloud の OAuth クライアント ID）が空のときは、Drive 機能を出さず以前の動き（PC は保存先を選ぶ画面でパソコン版 Google Drive のフォルダを選ぶ、スマホは共有メニュー）
 - コピー（PC：Ctrl+C／右クリック「コピー」、スマホ：選択時の「コピー」）：クリップボードには一番手前の1枚を PNG で入れる（他アプリ用）。アプリ内に元ファイルと並びを覚えておき、このアプリに貼り付けたときは元ファイルで貼る（クリップボードの画像の縦横ピクセル数が一致したら自分のコピーとみなす）

@@ -374,3 +374,24 @@ body:not(.drive) kbd.with-drive {
   font-size: 12px;
   color: var(--text-sub);
 }
+
+/* 確認の画面の入力欄（名前の変更） */
+.dialog-input {
+  display: block;
+  width: 100%;
+  margin: -6px 0 18px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 16px; /* 16px 未満だと iPhone で入力時に画面が拡大される */
+  color: var(--text);
+  background: #1e1f23;
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  outline: none;
+}
+.dialog-input:focus {
+  border-color: var(--accent);
+}
+.dialog-input[hidden] {
+  display: none;
+}

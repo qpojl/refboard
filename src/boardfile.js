@@ -11,6 +11,15 @@
 export const FORMAT = 'refboard';
 export const FORMAT_VERSION = 1;
 export const FILE_EXT = '.json'; // 拡張子は未決。決まったらここを変える
+export const DEFAULT_NAME = '無題のボード';
+
+/** ボードの名前から、ファイル名を作る。名前を付けていなければ日付入りの名前 */
+export function boardFileName(meta) {
+  const name = (meta?.name || '').trim();
+  if (!name || name === DEFAULT_NAME) return exportFileName();
+  // ファイル名に使えない文字は「_」にする
+  return name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_') + FILE_EXT;
+}
 
 /** Blob → Base64 文字列 */
 function blobToBase64(blob) {
@@ -69,8 +78,7 @@ export async function buildBoardFile(meta, view, snap, library) {
     parts.push(i ? ',' : '', JSON.stringify(info).slice(0, -1), ',"data":"', data, '"}');
   }
   parts.push(']}');
-  const name = exportFileName();
-  return new File(parts, name, { type: 'application/json' });
+  return new File(parts, boardFileName(meta), { type: 'application/json' });
 }
 
 /**

@@ -5,8 +5,8 @@ import { addImageFiles, placeEntries } from './images.js';
 import { History } from './history.js';
 import { getBoard, getBlob, putBoard, putBlobs, deleteUnusedBlobs, requestPersist } from './storage.js';
 import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy } from './clipboard.js';
-import { buildBoardFile, parseBoardFile, exportFileName, FILE_EXT } from './boardfile.js';
-import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downloadFile, uploadBoard, DriveError } from './drive.js';
+import { buildBoardFile, parseBoardFile, boardFileName, FILE_EXT, DEFAULT_NAME } from './boardfile.js';
+import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downloadFile, uploadBoard, renameFile, DriveError } from './drive.js';
 
 // スマホ・タブレット（指で操作する端末）かどうか
 const touch = window.matchMedia('(pointer: coarse)').matches;
@@ -29,7 +29,7 @@ const selbar = $('selbar');
 // Google Drive に保存したボードは driveId（ファイルの ID）・driveName・driveModified（Drive 側の更新日時）も持つ
 const newMeta = () => {
   const now = new Date().toISOString();
-  return { name: '無題のボード', createdAt: now, updatedAt: now, exportedAt: null };
+  return { name: DEFAULT_NAME, createdAt: now, updatedAt: now, exportedAt: null };
 };
 let meta = newMeta();
 let ready = false; // 起動時の復元が終わったか
@@ -93,6 +93,8 @@ function updateButtons() {
   const notExported = board.count > 0 && (!meta.exportedAt || meta.exportedAt < meta.updatedAt);
   $('export-badge').hidden = !notExported;
   updateDriveButtons();
+  // タブの名前にボードの名前を出す
+  document.title = meta.name && meta.name !== DEFAULT_NAME ? `${meta.name} - リファレンスボード` : 'リファレンスボード';
 }
 
 // Google Drive のボタンの表示（つながっているファイルがあれば「上書き保存（ファイル名）」）
@@ -151,22 +153,38 @@ board.container.addEventListener('wheel', hidePastePop, { passive: true });
 
 // ===== 確認の画面 =====
 // showDialog('文章', 'はいのボタン名') → 押されたら true、やめたら false
+// { input: '初期値' } を渡すと文字の入力欄を出し、押されたら入力された文字、やめたら false
 let dialogResolve = null;
-function showDialog(text, okLabel) {
+function showDialog(text, okLabel, { input } = {}) {
   $('dialog-text').textContent = text;
   $('dialog-ok').textContent = okLabel;
+  const field = $('dialog-input');
+  field.hidden = input === undefined;
   $('dialog').hidden = false;
   document.body.classList.add('modal');
   closeMenu();
+  if (!field.hidden) {
+    field.value = input;
+    field.focus();
+    field.select();
+  }
   return new Promise((resolve) => (dialogResolve = resolve));
 }
-function closeDialog(result) {
+function closeDialog(ok) {
+  const field = $('dialog-input');
+  const result = ok && !field.hidden ? field.value : ok;
+  field.blur();
   $('dialog').hidden = true;
   document.body.classList.remove('modal');
   const r = dialogResolve;
   dialogResolve = null;
   r?.(result);
 }
+$('dialog-input').addEventListener('keydown', (e) => {
+  if (e.isComposing) return; // 日本語の変換中の Enter は確定に使う
+  if (e.key === 'Enter') closeDialog(true);
+  if (e.key === 'Escape') closeDialog(false);
+});
 $('dialog-ok').addEventListener('click', () => closeDialog(true));
 $('dialog-cancel').addEventListener('click', () => closeDialog(false));
 $('dialog').addEventListener('pointerdown', (e) => e.target === $('dialog') && closeDialog(false));
@@ -413,7 +431,7 @@ async function exportBoard(mode) {
       // 保存先を選ぶ画面で、パソコン版 Google Drive のフォルダ（例：G: ドライブ）を選ぶ
       try {
         handle = await window.showSaveFilePicker({
-          suggestedName: exportFileName(),
+          suggestedName: boardFileName(meta),
           types: [{ description: 'ボードファイル', accept: { 'application/json': [FILE_EXT] } }],
         });
       } catch (e) {
@@ -547,7 +565,7 @@ async function saveToDrive(asNew = false) {
     }
     await saveNow();
     const file = await buildBoardFile(meta, { x: board.stage.x(), y: board.stage.y(), scale: board.scale }, board.snapshot(), board.library);
-    const res = await uploadBoard(file, { id, name: exportFileName() });
+    const res = await uploadBoard(file, { id, name: file.name });
     Object.assign(meta, { driveId: res.id, driveName: res.name, driveModified: res.modifiedTime, exportedAt: new Date().toISOString() });
     updateButtons();
     saveSoon(0);
@@ -620,6 +638,39 @@ function closeDrivePicker(result) {
 $('drive-cancel').addEventListener('click', () => closeDrivePicker(null));
 $('drive-dialog').addEventListener('pointerdown', (e) => e.target === $('drive-dialog') && closeDrivePicker(null));
 
+// ===== 名前の変更 =====
+async function renameBoard() {
+  if (busy) return;
+  const current = meta.name === DEFAULT_NAME ? '' : meta.name;
+  const text = meta.driveId ? 'ボードの名前（Google Drive のファイル名も変わります）' : 'ボードの名前';
+  const value = await showDialog(text, '変更', { input: current });
+  if (value === false) return;
+  const name = value.trim() || DEFAULT_NAME;
+  if (name === meta.name) return;
+  meta.name = name;
+  meta.updatedAt = new Date().toISOString();
+  updateButtons();
+  saveSoon(0);
+  if (!meta.driveId) {
+    toast('名前を変更しました');
+    return;
+  }
+  // Drive のファイル名も変える
+  busy = true;
+  try {
+    await getToken();
+    const res = await renameFile(meta.driveId, boardFileName(meta));
+    Object.assign(meta, { driveName: res.name, driveModified: res.modifiedTime });
+    updateButtons();
+    saveSoon(0);
+    toast('名前を変更しました');
+  } catch (e) {
+    driveFailed(e, '名前は変わりましたが、Google Drive のファイル名は変えられませんでした');
+  } finally {
+    busy = false;
+  }
+}
+
 // ===== 新規ボード =====
 async function newBoard() {
   if (board.count > 0) {
@@ -668,6 +719,9 @@ function run(act) {
       break;
     case 'new':
       newBoard();
+      break;
+    case 'rename':
+      renameBoard();
       break;
     case 'open':
       boardInput.click();

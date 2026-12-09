@@ -38,6 +38,7 @@
       <button data-act="delete" data-needs-selection>削除<kbd>Delete</kbd></button>
       <hr />
       <button data-act="new">新規ボード</button>
+      <button data-act="rename">名前を変更…</button>
       <button data-act="open">ボードを読み込む…</button>
       <button data-act="export">
         <span>書き出す<span class="pc-only">（ダウンロード）</span><span class="touch-only">（共有）</span></span><kbd class="no-drive">Ctrl+S</kbd>
@@ -87,6 +88,7 @@
     <div id="dialog" class="dialog-backdrop" hidden>
       <div class="dialog" role="dialog" aria-modal="true">
         <p id="dialog-text"></p>
+        <input id="dialog-input" class="dialog-input" type="text" maxlength="100" enterkeyhint="done" hidden />
         <div class="dialog-buttons">
           <button id="dialog-cancel">やめる</button>
           <button id="dialog-ok" class="primary">OK</button>

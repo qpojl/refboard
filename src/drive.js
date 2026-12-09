@@ -103,6 +103,16 @@ export async function getFileInfo(id) {
   }
 }
 
+/** ファイルの名前を変える */
+export async function renameFile(id, name) {
+  const res = await api(`${API}/files/${id}?fields=${FIELDS}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify({ name }),
+  });
+  return res.json();
+}
+
 /** ファイルの中身を読み込む */
 export async function downloadFile(id, name) {
   const res = await api(`${API}/files/${id}?alt=media`);
