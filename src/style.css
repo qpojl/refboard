@@ -188,7 +188,9 @@ body.touch.has-selection .zoom {
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 26px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  /* 影は下に伸ばさない。iPhone の Safari は画面に固定した部品をバーの手前で切るので、
+     下に長い影だとそこで途切れて、色の境目が見えてしまう（ツールバーの下の隙間は 14px） */
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.35);
 }
 .toolbar button {
   display: flex;
