@@ -941,7 +941,7 @@ function onSelectionBarShown() {
   const stop = () => (cancelled = true);
   selScroll.addEventListener('pointerdown', stop, { once: true });
   const start = performance.now();
-  const DURATION = 700;
+  const DURATION = 550;
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const step = (now) => {
     if (cancelled) return;
