@@ -945,7 +945,7 @@ function onSelectionBarShown() {
   selScroll.scrollLeft = max;
   let finished = false;
   const start = performance.now();
-  const DURATION = 450;
+  const DURATION = 400;
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const step = (now) => {
     if (finished) return;
