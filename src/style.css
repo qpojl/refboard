@@ -18,6 +18,14 @@
   box-sizing: border-box;
 }
 
+/* ページを少しずらして止めているので（main.js の TOP_EXTRA）、スクロールの線を出さない */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
 html,
 body {
   margin: 0;
