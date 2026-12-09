@@ -221,7 +221,8 @@ export class Board {
 
   /** キャンバスのうち、ブラウザのバーに隠れずに見えている高さ（スマホはキャンバスがバーの裏まであるため） */
   visibleHeight() {
-    return Math.min(this.stage.height() - this.visibleTop(), window.innerHeight);
+    // innerHeight はページが拡大されると小さくなるので、拡大の影響を受けない clientHeight を使う
+    return Math.min(this.stage.height() - this.visibleTop(), document.documentElement.clientHeight || window.innerHeight);
   }
 
   fit(nodes = this.allNodes()) {

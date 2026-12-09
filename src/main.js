@@ -49,7 +49,24 @@ if (touch) {
   keepScroll();
 }
 // スマホのツールバーはページの中身として置くので（style.css）、見えている画面の高さを CSS に渡す
-const setVh = () => document.documentElement.style.setProperty('--vh', `${window.innerHeight}px`);
+// （innerHeight はページが拡大されると小さくなり、ツールバーが画面の外へずれたので、拡大の影響を受けない clientHeight を使う）
+const setVh = () =>
+  document.documentElement.style.setProperty('--vh', `${document.documentElement.clientHeight || window.innerHeight}px`);
+// iPhone・iPad：ページが拡大されてしまったら元の倍率に戻す（Safari は再読み込みしても拡大を覚えていることがある）。
+// 表示の設定（viewport）を書き換えると、Safari は倍率を初期値に戻す
+const viewportMeta = document.querySelector('meta[name="viewport"]');
+let viewportFlip = false;
+function resetPageZoom() {
+  const vv = window.visualViewport;
+  if (!vv || Math.abs(vv.scale - 1) < 0.01) return;
+  viewportFlip = !viewportFlip;
+  viewportMeta.content = viewportMeta.content.replace(/initial-scale=[\d.]+/, `initial-scale=${viewportFlip ? '1.0' : '1'}`);
+}
+if (touch && window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => setTimeout(resetPageZoom, 100));
+  window.addEventListener('load', () => setTimeout(resetPageZoom, 300));
+  resetPageZoom();
+}
 setVh();
 window.addEventListener('resize', setVh);
 // Google Drive に直接保存できるか（クライアント ID が設定済みか）
