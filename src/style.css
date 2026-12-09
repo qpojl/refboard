@@ -128,7 +128,7 @@ body:not(.touch) .touch-only {
   z-index: 5;
   /* 下のツールバーのすぐ上に固定（画像を追いかけて動かない） */
   left: 50%;
-  bottom: calc(70px + var(--safe-bottom));
+  bottom: calc(66px + var(--safe-bottom));
   transform: translateX(-50%);
   width: max-content;
   display: flex;
@@ -165,7 +165,7 @@ body:not(.touch) .touch-only {
   z-index: 5;
   /* アイコンだけの細長い板を、画面下の中央に浮かせる */
   left: 50%;
-  bottom: calc(6px + var(--safe-bottom));
+  bottom: calc(2px + var(--safe-bottom));
   transform: translateX(-50%);
   display: flex;
   gap: 2px;
@@ -176,8 +176,7 @@ body:not(.touch) .touch-only {
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 26px;
-  /* 影は下に伸ばさない。iPhone の Safari は画面に固定した部品をバーの手前で切るので、
-     下に長い影だとそこで途切れて、色の境目が見えてしまう（ツールバーの下の隙間は 14px） */
+  /* 影は下に伸ばさない（下に長い影だと、Safari のバーの手前で途切れて色の境目が見えることがある） */
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.35);
 }
 .toolbar button {
@@ -237,7 +236,7 @@ nav svg circle {
   pointer-events: none;
 }
 body.touch .toast {
-  bottom: calc(76px + var(--safe-bottom));
+  bottom: calc(72px + var(--safe-bottom));
 }
 
 /* ===== スマホ：「その他」で画面下から出るメニュー ===== */
@@ -245,9 +244,9 @@ body.touch .menu {
   left: 12px !important;
   right: 12px;
   top: auto !important;
-  bottom: calc(72px + var(--safe-bottom));
+  bottom: calc(68px + var(--safe-bottom));
   min-width: 0;
-  max-height: calc(100% - 112px - var(--safe-bottom));
+  max-height: calc(100% - 108px - var(--safe-bottom));
   overflow-y: auto;
   border-radius: 16px;
   font-size: 15px;
@@ -418,6 +417,15 @@ body:not(.drive) kbd.with-drive {
     right: 0;
     bottom: auto;
     height: 100lvh;
+  }
+  /* ツールバーも固定（fixed）をやめてページの中身として置く。
+     Safari は下の端に近い固定の部品（影を含む）をバーの一部とみなし、その色でバーを塗ってボードをバーの手前で切る。
+     ページはずれないので、見た目は固定と同じ。--vh は main.js が window.innerHeight を入れる */
+  body.touch .toolbar {
+    position: absolute;
+    bottom: auto;
+    top: calc(var(--vh, 100svh) - 2px - var(--safe-bottom));
+    transform: translate(-50%, -100%);
   }
 }
 

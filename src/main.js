@@ -15,6 +15,10 @@ document.body.classList.toggle('touch', touch);
 // スマホ：キャンバスがバーの裏まであるぶんページが少し縦に長いので、
 // 文字入力のキーボードなどでページがずれたら元の位置に戻す（ずれると指の位置と画像がずれる）
 if (touch) window.addEventListener('scroll', () => (window.scrollX || window.scrollY) && window.scrollTo(0, 0));
+// スマホのツールバーはページの中身として置くので（style.css）、見えている画面の高さを CSS に渡す
+const setVh = () => document.documentElement.style.setProperty('--vh', `${window.innerHeight}px`);
+setVh();
+window.addEventListener('resize', setVh);
 // Google Drive に直接保存できるか（クライアント ID が設定済みか）
 const drive = driveConfigured();
 document.body.classList.toggle('drive', drive);
