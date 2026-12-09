@@ -121,7 +121,7 @@ function toggleLock() {
 /** ロック中なら案内を出して true を返す（画像を変える操作の前に呼ぶ） */
 function lockedNotice() {
   if (!meta.locked) return false;
-  toast(touch ? 'ロック中です。右下の「ロック中」を押すと解除できます' : 'ロック中です（Ctrl+R で解除）');
+  toast(touch ? 'ロック中です。下の「ロック」を押すと解除できます' : 'ロック中です（Ctrl+R で解除）');
   return true;
 }
 

@@ -35,7 +35,7 @@
       <button data-act="paste" data-edit>貼り付け<kbd>Ctrl+V</kbd></button>
       <hr />
       <button data-act="fit">全体を表示</button>
-      <button data-act="lock"><span id="lock-label">キャンバスをロック</span><kbd>Ctrl+R</kbd></button>
+      <button data-act="lock" class="pc-only"><span id="lock-label">キャンバスをロック</span><kbd>Ctrl+R</kbd></button>
       <button data-act="undo">元に戻す<kbd>Ctrl+Z</kbd></button>
       <button data-act="redo">やり直し<kbd>Ctrl+Shift+Z</kbd></button>
       <hr />
@@ -71,6 +71,10 @@
       </button>
       <button data-act="fit">
         <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>全体
+      </button>
+      <button data-act="lock" class="lock-tool">
+        <svg class="unlocked-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 017.6-1.7" /></svg>
+        <svg class="locked-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>ロック
       </button>
       <button data-act="undo" disabled>
         <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3" /></svg>戻す
