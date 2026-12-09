@@ -767,6 +767,9 @@ function run(act) {
     case 'drive-open':
       openFromDrive();
       break;
+    case 'privacy':
+      window.open('/privacy.html', '_blank', 'noopener');
+      break;
     case 'more':
       if (menu.hidden) openMenu();
       else closeMenu();

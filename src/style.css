@@ -428,3 +428,9 @@ body.locked .lock-tool {
 body.touch .lock-badge {
   display: none;
 }
+
+/* メニューの目立たない項目（プライバシーポリシー） */
+.menu button.menu-minor {
+  color: var(--text-sub);
+  font-size: 12px;
+}

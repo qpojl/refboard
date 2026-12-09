@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#18181a" />
+    <title>プライバシーポリシー - リファレンスボード</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 40px 20px 64px;
+        background: #18181a;
+        color: #e6e6ea;
+        font-family: 'Noto Sans JP', system-ui, -apple-system, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+        font-size: 15px;
+        line-height: 1.9;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 22px;
+        font-weight: 500;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 16px;
+        font-weight: 500;
+        margin: 32px 0 8px;
+      }
+      p,
+      li {
+        color: #c9c9cf;
+      }
+      ul {
+        padding-left: 1.4em;
+      }
+      a {
+        color: #4c8dff;
+      }
+      .date {
+        color: #8a8b92;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>プライバシーポリシー</h1>
+      <p class="date">制定日：2026年12月9日</p>
+
+      <p>
+        「リファレンスボード」（以下「本アプリ」）は、資料画像を並べて見るための Web アプリです。本アプリは、利用者の情報をどのように扱うかを以下のとおり定めます。
+      </p>
+
+      <h2>1. 画像とボードの保存場所</h2>
+      <ul>
+        <li>本アプリに追加した画像やボードの配置は、利用者の端末のブラウザの中（IndexedDB）にだけ保存されます。</li>
+        <li>本アプリの提供者のサーバーには送信されません。本アプリは画像を受け取るサーバーを持っていません。</li>
+        <li>書き出したボードファイルは、利用者が選んだ保存先（端末、または利用者自身の Google Drive）に保存されます。</li>
+      </ul>
+
+      <h2>2. Google アカウントと Google Drive の利用</h2>
+      <p>「Google Drive に保存」「Google Drive から開く」を使う場合に限り、Google のログイン（Google Identity Services）を通じて、利用者の Google Drive へのアクセスを許可していただきます。</p>
+      <ul>
+        <li>
+          求める権限は <code>drive.file</code> だけです。この権限では、本アプリで作成したファイルと、利用者が本アプリで開いたファイルにしかアクセスできません。Google Drive にあるほかのファイルを見たり変更したりすることはできません。
+        </li>
+        <li>この権限は、利用者が操作したときに、ボードファイルを保存・上書き・名前の変更・一覧表示・読み込みするためだけに使います。</li>
+        <li>
+          保存先のアカウントを取り違えないよう、ログインした Google アカウントのメールアドレスを取得し、利用者の端末のブラウザの中にだけ記録します。提供者には送信しません。
+        </li>
+        <li>Google Drive とのやり取りは、利用者のブラウザと Google の間で直接行われます。提供者のサーバーを経由しません。</li>
+        <li>パスワードは本アプリに渡りません。ログインは Google の画面で行われます。</li>
+        <li>
+          Google API から受け取った情報の利用は、
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API サービスのユーザーデータに関するポリシー</a>
+          （限定的使用の要件を含む）に従います。
+        </li>
+        <li>
+          許可はいつでも、Google アカウントの
+          <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">「サードパーティ製のアプリとサービス」</a>
+          から取り消せます。
+        </li>
+      </ul>
+
+      <h2>3. 第三者への提供</h2>
+      <p>本アプリは、利用者の画像・ボード・Google アカウントの情報を、第三者に販売したり提供したりしません。広告にも使いません。</p>
+
+      <h2>4. 外部サービス</h2>
+      <ul>
+        <li>本アプリは Cloudflare Pages で配信されています。配信のために、Cloudflare がアクセスの記録（IP アドレスなど）を扱うことがあります。</li>
+        <li>文字の表示に Google Fonts を使っています。フォントの読み込みのため、Google にアクセスの記録が送られることがあります。</li>
+        <li>本アプリはアクセス解析や広告のための Cookie を使っていません。</li>
+      </ul>
+
+      <h2>5. データの削除</h2>
+      <ul>
+        <li>ブラウザの中に保存されたデータは、ブラウザの「サイトデータの削除」で消せます。</li>
+        <li>Google Drive に保存したボードファイルは、Google Drive で削除できます。</li>
+      </ul>
+
+      <h2>6. このポリシーの変更</h2>
+      <p>内容を変更する場合は、このページを更新してお知らせします。</p>
+
+      <p><a href="/">リファレンスボードに戻る</a></p>
+    </main>
+  </body>
+</html>
