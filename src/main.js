@@ -36,7 +36,7 @@ let ready = false; // 起動時の復元が終わったか
 
 // ===== 画面の更新（ボードが変わるたびに呼ばれる） =====
 board.onChange = () => {
-  const s = board.scale;
+  const s = board.displayScale; // ピンチ中は仮の倍率
   $('zoom').textContent = `${Math.round(s * 100)}%`;
   $('empty').hidden = !ready || board.count > 0;
 

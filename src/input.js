@@ -77,7 +77,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
 
     // ロック中：左ドラッグ（スマホは1本指）でキャンバス移動だけ
     if (board.locked) {
-      action = { type: 'pan', last: p };
+      action = { type: 'pan', last: p, touch: e.pointerType === 'touch' };
       setCursor('grabbing');
       return;
     }
@@ -143,7 +143,13 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
         updatePinch();
         break;
       case 'pan':
-        board.panBy(p.x - action.last.x, p.y - action.last.y);
+        if (action.touch) {
+          // スマホ（ロック中の1本指）：動かしている間は描き直さない
+          const v = board.view();
+          board.previewView(v.x + p.x - action.last.x, v.y + p.y - action.last.y, v.scale);
+        } else {
+          board.panBy(p.x - action.last.x, p.y - action.last.y);
+        }
         action.last = p;
         break;
       case 'zoom': {
@@ -200,13 +206,17 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     pointers.delete(e.pointerId);
     if (action?.type === 'pinch') {
       // 指が1本でも離れたら2本指操作は終わり。残りの指は離されるまで何もしない
-      if (pointers.size < 2) action = pointers.size ? { type: 'wait' } : null;
+      if (pointers.size < 2) {
+        action = pointers.size ? { type: 'wait' } : null;
+        board.endPreview();
+      }
       return;
     }
     if (pointers.size > 0) return;
     const done = action;
     action = null;
     setCursor('');
+    board.endPreview();
     if (done?.type === 'move' && !done.moved && done.clickToSingle) board.select([done.id]);
     if (done?.type === 'marquee') board.hideMarquee();
     if (done?.type === 'marquee' && done.clear) board.select([]); // 何もない所をタップ（クリック）した
@@ -234,6 +244,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   }
 
   function cancelAction() {
+    board.endPreview();
     if (!action) return;
     if (action.type === 'move') for (const o of action.origin) o.n.position({ x: o.x, y: o.y });
     if (action.type === 'scale') for (const o of action.origin) o.n.setAttrs({ x: o.x, y: o.y, width: o.w, height: o.h });
@@ -278,7 +289,8 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     const mid = midpoint(a, b);
     let scale = action.startScale * (dist(a, b) / action.startDist);
     scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
-    board.setView(mid.x - action.anchor.x * scale, mid.y - action.anchor.y * scale, scale);
+    // 動かしている間は描き直さず、画面を絵として動かす（指を離したら描き直す）
+    board.previewView(mid.x - action.anchor.x * scale, mid.y - action.anchor.y * scale, scale);
   }
 
   // ----- ホイールでズーム（カーソル位置を中心に） -----

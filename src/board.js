@@ -132,6 +132,44 @@ export class Board {
     this.changed();
   }
 
+  // ===== 動かしている間の「仮の表示」（スマホのピンチ・指での移動） =====
+  // 動かしている間は描き直さず、今の画面を絵として拡大縮小・移動するだけにする（画面の書き換えに必ず間に合う）。
+  // 指を離したら endPreview() で本当の表示位置にして、正しい細かさで描き直す。
+
+  /** 今の表示位置（仮の表示中はその値） */
+  view() {
+    return this._preview || { x: this.stage.x(), y: this.stage.y(), scale: this.scale };
+  }
+
+  /** 表示倍率（仮の表示中はその値）。画面の倍率表示に使う */
+  get displayScale() {
+    return this.view().scale;
+  }
+
+  previewView(x, y, scale) {
+    scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+    if (!this._preview) this._previewFrom = { x: this.stage.x(), y: this.stage.y(), scale: this.scale };
+    this._preview = { x, y, scale };
+    const f = this._previewFrom;
+    const k = scale / f.scale;
+    const el = this.stage.content;
+    el.style.transformOrigin = '0 0';
+    el.style.willChange = 'transform';
+    el.style.transform = `translate(${x - f.x * k}px, ${y - f.y * k}px) scale(${k})`;
+    this.changed();
+  }
+
+  endPreview() {
+    if (!this._preview) return;
+    const { x, y, scale } = this._preview;
+    this._preview = null;
+    this.setView(x, y, scale);
+    this.stage.draw(); // 絵を外す前に、本当の表示で描き終えておく（ちらつかないように）
+    const el = this.stage.content;
+    el.style.transform = '';
+    el.style.willChange = '';
+  }
+
   panBy(dx, dy) {
     this.setView(this.stage.x() + dx, this.stage.y() + dy, this.scale);
   }
