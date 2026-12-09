@@ -136,43 +136,6 @@ body:not(.touch) .touch-only {
   border-top: 1px solid var(--panel-line);
 }
 
-/* ===== スマホ：画像を選んでいる間、ツールバーの上に出るボタン ===== */
-.selbar {
-  position: fixed;
-  z-index: 5;
-  /* 下のツールバーのすぐ上に固定（画像を追いかけて動かない） */
-  left: 50%;
-  bottom: calc(66px + var(--lift) + var(--safe-bottom));
-  transform: translateX(-50%);
-  width: max-content;
-  display: flex;
-  /* 少し透かして、下の画像が見えるようにする */
-  background: var(--panel-glass);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-}
-.selbar button {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 8px 13px;
-  font-size: 13px;
-}
-.selbar button + button {
-  border-left: 1px solid var(--panel-line);
-}
-.selbar button:active {
-  background: var(--panel-hover);
-}
-.selbar svg {
-  width: 16px;
-  height: 16px;
-}
-
 /* ===== スマホ：下のツールバー ===== */
 .toolbar {
   position: fixed;
@@ -191,6 +154,25 @@ body:not(.touch) .touch-only {
   border-radius: 26px;
   /* 影は下に伸ばさない（下に長い影だと、Safari のバーの手前で途切れて色の境目が見えることがある） */
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.35);
+}
+/* ふだんの中身と、画像を選んでいる間の中身。選ぶ・選ぶのをやめるたびに入れ替え、ふわっと出す */
+.tb-group {
+  display: flex;
+  gap: 2px;
+  animation: tb-in 0.15s ease-out;
+}
+body.has-selection .tb-main,
+body:not(.has-selection) .tb-sel {
+  display: none;
+}
+@keyframes tb-in {
+  from {
+    opacity: 0;
+  }
+}
+/* 選んでいる間は 7 個並ぶので、1 個ずつを少し細くしてスマホの幅に収める */
+body.has-selection .toolbar button {
+  width: 44px;
 }
 .toolbar button {
   display: flex;
@@ -219,8 +201,7 @@ nav svg {
   width: 22px;
   height: 22px;
 }
-nav svg,
-.selbar svg {
+nav svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -229,6 +210,10 @@ nav svg,
 }
 nav svg circle {
   fill: currentColor;
+}
+/* 塗らない丸（写真のアイコンの太陽など） */
+nav svg circle.o {
+  fill: none;
 }
 
 /* ===== お知らせ ===== */

@@ -41,7 +41,6 @@ const history = new History();
 const fileInput = $('file-input');
 const boardInput = $('board-input');
 const menu = $('menu');
-const selbar = $('selbar');
 
 // ボードの情報（名前・作成日時・更新日時・最後に書き出した日時）
 // Google Drive に保存したボードは driveId（ファイルの ID）・driveName・driveModified（Drive 側の更新日時）も持つ
@@ -74,11 +73,9 @@ function touched() {
   firstTimeTip();
 }
 
-// スマホ：画像を選んでいる間だけ、下のツールバーのすぐ上に「削除・コピー・手前へ・奥へ」を出す（位置は CSS で固定）
+// スマホ・iPad：画像を選んでいる間は、下のツールバーの中身を選択用（削除・コピー・画像保存・手前へ・奥へ・戻す・解除）に入れ替える（CSS の has-selection）
 function placeSelectionBar() {
-  const show = board.selected.size > 0;
-  selbar.hidden = !show;
-  document.body.classList.toggle('has-selection', show);
+  document.body.classList.toggle('has-selection', board.selected.size > 0);
 }
 
 // ボタンが押せるかどうか・書き出しのお知らせの点を更新
@@ -787,6 +784,9 @@ function run(act) {
     case 'add':
       fileInput.click();
       break;
+    case 'deselect':
+      board.select([]);
+      break;
     case 'copy':
       copyImages();
       break;
@@ -858,11 +858,11 @@ function run(act) {
   }
 }
 
-for (const btn of document.querySelectorAll('.toolbar button, .selbar button, #lock-badge')) {
+for (const btn of document.querySelectorAll('.toolbar button, #lock-badge')) {
   btn.addEventListener('click', () => run(btn.dataset.act));
 }
 // ツールバー上の操作がキャンバスに伝わらないようにする
-for (const el of document.querySelectorAll('.toolbar, .selbar, .menu, .lock-badge')) {
+for (const el of document.querySelectorAll('.toolbar, .menu, .lock-badge')) {
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
