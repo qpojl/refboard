@@ -5,6 +5,7 @@ import Konva from 'konva';
 export const MIN_SCALE = 0.01; // 1%
 export const MAX_SCALE = 64; // 6400%
 const ACCENT = '#7b7bff';
+const ACCENT_SOFT = 'rgba(123,123,255,0.55)'; // 複数選択の1枚ずつの枠（全体の枠より控えめに）
 
 // 識別子を作る（http で開いたスマホでは crypto.randomUUID が使えないので予備あり）
 function newId() {
@@ -47,16 +48,16 @@ export class Board {
       shiftBehavior: 'none',
       enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
       borderStroke: ACCENT,
-      borderStrokeWidth: 2,
+      borderStrokeWidth: 1,
       anchorStroke: ACCENT,
       anchorFill: '#ffffff',
-      anchorStrokeWidth: touch ? 2 : 1.5,
-      anchorSize: touch ? 16 : 9,
-      anchorCornerRadius: touch ? 8 : 0,
+      anchorStrokeWidth: 1,
+      anchorSize: touch ? 10 : 7,
+      anchorCornerRadius: touch ? 5 : 0,
       ignoreStroke: true,
       anchorStyleFunc: (anchor) => {
-        // 指で掴みやすいように、見た目より広い範囲を反応させる
-        anchor.hitStrokeWidth(touch ? 28 : 8);
+        // 指で掴みやすいように、見た目より広い範囲を反応させる（見た目は小さくても掴める範囲は変えない）
+        anchor.hitStrokeWidth(touch ? 34 : 10);
       },
       // 画面上で 8px より小さくはしない
       boundBoxFunc: (oldBox, newBox) => (Math.abs(newBox.width) < 8 || Math.abs(newBox.height) < 8 ? oldBox : newBox),
@@ -245,9 +246,9 @@ export class Board {
       width: attrs.width,
       height: attrs.height,
       perfectDrawEnabled: false,
-      // 複数選択したときの、1枚ずつの枠（ズームしても 2px のまま）
-      stroke: ACCENT,
-      strokeWidth: 2,
+      // 複数選択したときの、1枚ずつの枠（ズームしても 1px のまま）
+      stroke: ACCENT_SOFT,
+      strokeWidth: 1,
       strokeScaleEnabled: false,
       strokeEnabled: false,
     });
