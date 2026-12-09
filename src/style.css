@@ -392,9 +392,15 @@ body:not(.drive) kbd.with-drive {
 
 /* ===== ロック ===== */
 /* スマホ：キャンバスをブラウザの下のバー（iPhone の Safari のアドレスバーなど）の裏まで広げる。
-   ツールバーなどの部品は今までどおりバーの上に置く */
+   Safari は「画面に固定（fixed）」の部品をバーの裏に描かず、ページの中身だけをバーの裏に透かして描く。
+   そのためキャンバスは固定にせず、ページの中身（absolute）として画面の一番下まで置く。
+   ツールバーなどの部品は今までどおり固定で、バーの上に置く */
 @supports (height: 100lvh) {
   body.touch #board {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
     bottom: auto;
     height: 100lvh;
   }

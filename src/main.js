@@ -12,6 +12,9 @@ import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downl
 // スマホ・タブレット（指で操作する端末）かどうか
 const touch = window.matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
+// スマホ：キャンバスがバーの裏まであるぶんページが少し縦に長いので、
+// 文字入力のキーボードなどでページがずれたら元の位置に戻す（ずれると指の位置と画像がずれる）
+if (touch) window.addEventListener('scroll', () => (window.scrollX || window.scrollY) && window.scrollTo(0, 0));
 // Google Drive に直接保存できるか（クライアント ID が設定済みか）
 const drive = driveConfigured();
 document.body.classList.toggle('drive', drive);
