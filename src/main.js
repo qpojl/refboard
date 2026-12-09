@@ -87,7 +87,7 @@ function updateDriveButtons() {
   $('drive-open-btn').hidden = false;
   $('drive-new-btn').hidden = !meta.driveId;
   $('drive-label').textContent = meta.driveId ? `上書き保存（${meta.driveName || 'Google Drive'}）` : 'Google Drive に保存';
-  $('export-label').textContent = '保存';
+  $('save-btn').setAttribute('aria-label', '保存');
 }
 
 // ===== ロック（PureRef の Lock canvas と同じ：画像は触れず、キャンバスの移動とズームだけできる） =====
@@ -107,7 +107,7 @@ function toggleLock() {
 /** ロック中なら案内を出して true を返す（画像を変える操作の前に呼ぶ） */
 function lockedNotice() {
   if (!meta.locked) return false;
-  toast(touch ? 'ロック中です。下の「ロック」を押すと解除できます' : 'ロック中です（Ctrl+R で解除）');
+  toast(touch ? 'ロック中です。下の鍵のボタンで解除できます' : 'ロック中です（Ctrl+R で解除）');
   return true;
 }
 

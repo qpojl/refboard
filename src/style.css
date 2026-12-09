@@ -84,11 +84,11 @@ body:not(.touch) .touch-only {
   pointer-events: none;
 }
 body.touch .zoom {
-  bottom: calc(96px + var(--safe-bottom));
+  bottom: calc(80px + var(--safe-bottom));
 }
 /* 選択中のボタンが出ている間は、ズーム倍率をその上に逃がす */
 body.touch.has-selection .zoom {
-  bottom: calc(142px + var(--safe-bottom));
+  bottom: calc(126px + var(--safe-bottom));
 }
 
 /* ===== 右クリックメニュー ===== */
@@ -140,7 +140,7 @@ body.touch.has-selection .zoom {
   z-index: 5;
   /* 下のツールバーのすぐ上に固定（画像を追いかけて動かない） */
   left: 50%;
-  bottom: calc(90px + var(--safe-bottom));
+  bottom: calc(76px + var(--safe-bottom));
   transform: translateX(-50%);
   width: max-content;
   display: flex;
@@ -175,50 +175,53 @@ body.touch.has-selection .zoom {
 .toolbar {
   position: fixed;
   z-index: 5;
-  left: 16px;
-  right: 16px;
+  /* アイコンだけの細長い板を、画面下の中央に浮かせる */
+  left: 50%;
   bottom: calc(14px + var(--safe-bottom));
+  transform: translateX(-50%);
   display: flex;
-  justify-content: space-around;
-  padding: 8px 4px;
+  gap: 2px;
+  padding: 5px;
   /* 選択時のボタンと同じくらい透かす */
   background: var(--panel-glass);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 22px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  border-radius: 26px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 .toolbar button {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  min-width: 50px;
-  padding: 4px 4px;
-  font-size: 11px;
-  border-radius: 12px;
+  justify-content: center;
+  width: 48px;
+  height: 42px;
+  padding: 0;
+  border-radius: 21px;
+  color: rgba(255, 255, 255, 0.82);
+  transition: background-color 0.12s, transform 0.12s;
 }
 .toolbar button:active:not(:disabled) {
   background: var(--panel-hover);
+  transform: scale(0.92);
 }
 .toolbar button:disabled {
   color: var(--text-dim);
 }
-.toolbar button.accent svg {
+.toolbar button.accent:not(:disabled) svg {
   stroke: var(--accent);
 }
 
 /* アイコン共通（線で描く） */
 nav svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 nav svg,
 .selbar svg {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -242,7 +245,7 @@ nav svg circle {
   pointer-events: none;
 }
 body.touch .toast {
-  bottom: calc(100px + var(--safe-bottom));
+  bottom: calc(84px + var(--safe-bottom));
 }
 
 /* ===== スマホ：「その他」で画面下から出るメニュー ===== */
@@ -250,7 +253,7 @@ body.touch .menu {
   left: 12px !important;
   right: 12px;
   top: auto !important;
-  bottom: calc(96px + var(--safe-bottom));
+  bottom: calc(80px + var(--safe-bottom));
   min-width: 0;
   max-height: calc(100% - 120px - var(--safe-bottom));
   overflow-y: auto;
@@ -273,10 +276,10 @@ body.touch .menu kbd {
 }
 .badge {
   position: absolute;
-  top: 2px;
-  right: 14px;
-  width: 8px;
-  height: 8px;
+  top: 8px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
 }
