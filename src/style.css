@@ -2,8 +2,11 @@
 :root {
   --bg: #18181a;
   --accent: #4c8dff;
-  --panel: #2a2b30;
-  --panel-line: #3a3b41;
+  /* メニュー・ツールバーなどの板：キャンバスより暗い黒 */
+  --panel: #0e0e10;
+  --panel-line: #26262b;
+  --panel-hover: #1e1e22;
+  --panel-glass: rgba(12, 12, 14, 0.8);
   --text: #e6e6ea;
   --text-sub: #8a8b92;
   --text-dim: #5c5d63;
@@ -111,7 +114,7 @@ body.touch.has-selection .zoom {
   text-align: left;
 }
 .menu button:hover:not(:disabled) {
-  background: #363740;
+  background: var(--panel-hover);
 }
 .menu button:disabled {
   color: var(--text-dim);
@@ -142,7 +145,7 @@ body.touch.has-selection .zoom {
   width: max-content;
   display: flex;
   /* 少し透かして、下の画像が見えるようにする */
-  background: rgba(42, 43, 48, 0.72);
+  background: var(--panel-glass);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -161,7 +164,7 @@ body.touch.has-selection .zoom {
   border-left: 1px solid var(--panel-line);
 }
 .selbar button:active {
-  background: #363740;
+  background: var(--panel-hover);
 }
 .selbar svg {
   width: 16px;
@@ -179,7 +182,7 @@ body.touch.has-selection .zoom {
   justify-content: space-around;
   padding: 8px 4px;
   /* 選択時のボタンと同じくらい透かす */
-  background: rgba(42, 43, 48, 0.72);
+  background: var(--panel-glass);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -197,7 +200,7 @@ body.touch.has-selection .zoom {
   border-radius: 12px;
 }
 .toolbar button:active:not(:disabled) {
-  background: #363740;
+  background: var(--panel-hover);
 }
 .toolbar button:disabled {
   color: var(--text-dim);
@@ -253,7 +256,7 @@ body.touch .menu {
   overflow-y: auto;
   border-radius: 16px;
   font-size: 15px;
-  background: rgba(42, 43, 48, 0.94);
+  background: rgba(12, 12, 14, 0.95);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -313,7 +316,7 @@ body.touch .menu kbd {
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 14px;
-  background: #363740;
+  background: var(--panel-hover);
 }
 .dialog-buttons button.primary {
   background: var(--accent);
@@ -372,7 +375,7 @@ body:not(.drive) kbd.with-drive {
   font: inherit;
   font-size: 16px; /* 16px 未満だと iPhone で入力時に画面が拡大される */
   color: var(--text);
-  background: #1e1f23;
+  background: #050506;
   border: 1px solid var(--panel-line);
   border-radius: 8px;
   outline: none;
@@ -400,7 +403,7 @@ body.locked #board {
   padding: 4px 9px 4px 7px;
   font-size: 12px;
   color: var(--accent);
-  background: rgba(42, 43, 48, 0.72);
+  background: var(--panel-glass);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
