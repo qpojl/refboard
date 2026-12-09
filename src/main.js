@@ -862,13 +862,7 @@ function openMenu(x, y) {
   for (const b of menu.querySelectorAll('[data-needs-selection]')) b.disabled = board.selected.size === 0;
   updateButtons();
   menu.hidden = false;
-  if (touch) {
-    // 上下の位置は CSS で決める。iPad など画面が広いときは「その他」ボタンの上に右端をそろえて出す
-    const more = document.querySelector('.toolbar [data-act="more"]').getBoundingClientRect();
-    const left = Math.max(12, Math.min(more.right + 6 - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 12));
-    menu.style.setProperty('--menu-left', `${left}px`);
-    return;
-  }
+  if (touch) return; // 位置は CSS で決める（スマホは画面下いっぱい、iPad は画面の右側）
   // 画面からはみ出さない位置に出す
   const w = menu.offsetWidth;
   const h = menu.offsetHeight;

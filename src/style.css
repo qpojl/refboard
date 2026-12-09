@@ -275,11 +275,11 @@ body.touch .menu {
 body.touch .menu button {
   padding: 10px 14px;
 }
-/* iPad など画面の広いタッチ端末：画面いっぱいに広げず、「その他」ボタンの上に小さく出す（横の位置は main.js が決める） */
+/* iPad など画面の広いタッチ端末：画面いっぱいに広げず、PC の右クリックメニューのように画面の右側に小さく出す */
 @media (min-width: 600px) {
   body.touch .menu {
-    left: var(--menu-left, auto) !important;
-    right: auto;
+    left: auto !important;
+    right: 16px;
     width: 320px;
   }
 }
