@@ -62,11 +62,13 @@ body:not(.touch) .touch-only {
 
 /* ===== 画像がないときの案内 ===== */
 .empty {
+  /* 画面の上下の端には触れないように置く（iPhone の Safari は、画面の端に接した固定の部品を見て
+     バーの色を決め、ボードをバーの裏に描かなくなるため） */
   position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
   pointer-events: none;
   text-align: center;
   color: var(--text-dim);
@@ -298,7 +300,9 @@ body.touch .menu kbd {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.5);
+  /* 暗くするのは下の .dialog の影で行う。全画面の板に色を塗ると、iPhone の Safari がその色を
+     バーの色として覚えてしまい、閉じた後もボードがバーの手前で途切れるため */
+  background: transparent;
 }
 .dialog {
   width: 100%;
@@ -307,7 +311,9 @@ body.touch .menu kbd {
   background: var(--panel);
   border: 1px solid var(--panel-line);
   border-radius: 14px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 0 0 200vmax rgba(0, 0, 0, 0.5),
+    0 16px 40px rgba(0, 0, 0, 0.5);
 }
 .dialog p {
   margin: 0 0 18px;
