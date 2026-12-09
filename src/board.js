@@ -56,8 +56,8 @@ export class Board {
       anchorStroke: ACCENT,
       anchorFill: ACCENT, // 角のハンドルは白ではなく差し色で塗る（目立ちすぎないように）
       anchorStrokeWidth: 0,
-      anchorSize: touch ? 7 : 6,
-      anchorCornerRadius: touch ? 3.5 : 0,
+      anchorSize: touch ? 6 : 5,
+      anchorCornerRadius: touch ? 3 : 0,
       ignoreStroke: true,
       anchorStyleFunc: (anchor) => {
         // 指で掴みやすいように、見た目より広い範囲を反応させる（見た目は小さくても掴める範囲は変えない）
