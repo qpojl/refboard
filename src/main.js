@@ -930,31 +930,42 @@ function fitSelectionScroll() {
   const n = Math.max(1, Math.floor((avail - pad - btnW / 2) / step));
   selScroll.style.width = `${pad + n * step + btnW / 2}px`;
 }
+// 動きの途中でツールバーに触れたら（指・マウス・ホイール）、その位置で止める
+let stopSelNudge = () => {};
+for (const type of ['pointerdown', 'touchstart', 'wheel']) {
+  selScroll.addEventListener(type, () => stopSelNudge(), { passive: true, capture: true });
+}
 function onSelectionBarShown() {
   selScroll.scrollLeft = 0;
   fitSelectionScroll();
   if (selScroll.scrollWidth <= selScroll.clientWidth + 1) return;
   // 一番右の項目が見える位置から、一番左へスクロールして戻る動き（すぐ動き出し、なめらかに減速して止まる）
+  stopSelNudge();
   const max = selScroll.scrollWidth - selScroll.clientWidth;
   selScroll.scrollLeft = max;
-  let cancelled = false;
-  const stop = () => (cancelled = true);
-  selScroll.addEventListener('pointerdown', stop, { once: true });
+  let finished = false;
   const start = performance.now();
   const DURATION = 450;
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const step = (now) => {
-    if (cancelled) return;
+    if (finished) return;
     const t = Math.min(1, Math.max(0, (now - start) / DURATION));
     selScroll.scrollLeft = max * (1 - ease(t));
     if (t < 1) requestAnimationFrame(step);
-    else selScroll.removeEventListener('pointerdown', stop);
+    else finished = true;
   };
   requestAnimationFrame(step);
-  // 念のため：画面の描き直しが止まっていても、最後は一番左に戻しておく
-  setTimeout(() => {
-    if (!cancelled) selScroll.scrollLeft = 0;
+  // 念のため：画面の描き直しが止まっていても、最後は一番左に戻しておく（途中で触れたり、もう終わっていたら何もしない）
+  const fallback = setTimeout(() => {
+    if (finished) return;
+    finished = true;
+    selScroll.scrollLeft = 0;
   }, DURATION + 400);
+  stopSelNudge = () => {
+    finished = true;
+    clearTimeout(fallback);
+    stopSelNudge = () => {};
+  };
 }
 window.addEventListener('resize', () => document.body.classList.contains('has-selection') && fitSelectionScroll());
 
