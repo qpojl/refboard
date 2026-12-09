@@ -12,6 +12,8 @@ import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downl
 // スマホ・タブレット（指で操作する端末）かどうか
 const touch = window.matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
+// iPhone・iPad の Chrome・Edge（下の部品を少し持ち上げる。style.css の --lift）
+document.body.classList.toggle('ios-chrome', /CriOS|EdgiOS/.test(navigator.userAgent));
 // スマホ：キャンバスを上下のバーの裏まで描くため、ページは縦に長く、上に TOP_EXTRA だけ余分に持たせてある。
 // その分だけ下にずらした位置で止めておく（上の余分が Safari の上のバーの裏に入って見える）。
 // 文字入力のキーボードなどでページがずれたら元の位置に戻す（ずれると指の位置と画像がずれる）

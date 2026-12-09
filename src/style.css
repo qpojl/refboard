@@ -12,6 +12,11 @@
   --text-dim: #5c5d63;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
+  /* スマホの下の部品を持ち上げる量。iPhone の Chrome・Edge は検索バーがページのすぐ下にあるので少し上げる（main.js が付ける ios-chrome） */
+  --lift: 0px;
+}
+body.ios-chrome {
+  --lift: 4px;
 }
 
 * {
@@ -137,7 +142,7 @@ body:not(.touch) .touch-only {
   z-index: 5;
   /* 下のツールバーのすぐ上に固定（画像を追いかけて動かない） */
   left: 50%;
-  bottom: calc(66px + var(--safe-bottom));
+  bottom: calc(66px + var(--lift) + var(--safe-bottom));
   transform: translateX(-50%);
   width: max-content;
   display: flex;
@@ -245,7 +250,7 @@ nav svg circle {
   pointer-events: none;
 }
 body.touch .toast {
-  bottom: calc(72px + var(--safe-bottom));
+  bottom: calc(72px + var(--lift) + var(--safe-bottom));
 }
 
 /* ===== スマホ：「その他」で画面下から出るメニュー ===== */
@@ -253,7 +258,7 @@ body.touch .menu {
   left: 12px !important;
   right: 12px;
   top: auto !important;
-  bottom: calc(68px + var(--safe-bottom));
+  bottom: calc(68px + var(--lift) + var(--safe-bottom));
   min-width: 0;
   max-height: calc(100% - 108px - var(--safe-bottom));
   overflow-y: auto;
@@ -445,7 +450,7 @@ body:not(.drive) kbd.with-drive {
   body.touch .toolbar {
     position: absolute;
     bottom: auto;
-    top: calc(var(--vh, 100svh) + 120px - 4px - var(--safe-bottom)); /* 下に 4px あける（iPhone の Chrome・Edge は検索バーがページのすぐ下にあり、0px だとくっつく） */ /* 120px は main.js の TOP_EXTRA */
+    top: calc(var(--vh, 100svh) + 120px - 4px - var(--lift) - var(--safe-bottom)); /* 下に 4px あける（iPhone の Chrome・Edge は検索バーがページのすぐ下にあり、0px だとくっつく） */ /* 120px は main.js の TOP_EXTRA */
     transform: translate(-50%, -100%);
   }
 }
