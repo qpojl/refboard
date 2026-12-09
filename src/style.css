@@ -437,7 +437,7 @@ body:not(.drive) kbd.with-drive {
   body.touch .toolbar {
     position: absolute;
     bottom: auto;
-    top: calc(var(--vh, 100svh) - 2px - var(--safe-bottom));
+    top: calc(var(--vh, 100svh) - var(--safe-bottom));
     transform: translate(-50%, -100%);
   }
 }
