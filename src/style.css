@@ -178,15 +178,18 @@ body:not(.touch) .touch-only {
 .tb-group {
   display: flex;
   gap: 2px;
-  animation: tb-in 0.15s ease-out;
+  animation: tb-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 body.has-selection .tb-main,
 body:not(.has-selection) .tb-sel {
   display: none;
 }
+/* 中身が入れ替わるとき：少し下から、ぼかしを取りながらふわっと出す */
 @keyframes tb-in {
   from {
     opacity: 0;
+    transform: translateY(5px) scale(0.97);
+    filter: blur(3px);
   }
 }
 /* 選んでいる間：× 以外は横にスクロールできる部分に入れ、押しやすいよう間隔を空ける。
