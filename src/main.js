@@ -40,12 +40,6 @@ board.onChange = () => {
   $('zoom').textContent = `${Math.round(s * 100)}%`;
   $('empty').hidden = !ready || board.count > 0;
 
-  // 点のグリッド：ズームしても間隔が 12〜48px に収まるよう 2 倍単位で切り替える
-  let g = 24 * s;
-  while (g < 12) g *= 2;
-  while (g > 48) g /= 2;
-  boardEl.style.backgroundSize = `${g}px ${g}px`;
-  boardEl.style.backgroundPosition = `${board.stage.x() - g / 2}px ${board.stage.y() - g / 2}px`;
 
   if (touch) placeSelectionBar();
   saveSoon(); // 表示位置・倍率も保存する

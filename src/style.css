@@ -1,7 +1,6 @@
 /* ===== 色などの共通設定 ===== */
 :root {
-  --bg: #232326;
-  --dot: #2f2f33;
+  --bg: #18181a;
   --accent: #4c8dff;
   --panel: #2a2b30;
   --panel-line: #3a3b41;
@@ -55,10 +54,7 @@ body:not(.touch) .touch-only {
 #board {
   position: fixed;
   inset: 0;
-  /* 点のグリッド。大きさと位置は main.js が表示に合わせて変える */
   background-color: var(--bg);
-  background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.6px);
-  background-size: 24px 24px;
 }
 
 /* ===== 画像がないときの案内 ===== */
