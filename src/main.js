@@ -862,7 +862,13 @@ function openMenu(x, y) {
   for (const b of menu.querySelectorAll('[data-needs-selection]')) b.disabled = board.selected.size === 0;
   updateButtons();
   menu.hidden = false;
-  if (touch) return; // 位置は CSS で決める
+  if (touch) {
+    // 上下の位置は CSS で決める。iPad など画面が広いときは「その他」ボタンの上に右端をそろえて出す
+    const more = document.querySelector('.toolbar [data-act="more"]').getBoundingClientRect();
+    const left = Math.max(12, Math.min(more.right + 6 - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 12));
+    menu.style.setProperty('--menu-left', `${left}px`);
+    return;
+  }
   // 画面からはみ出さない位置に出す
   const w = menu.offsetWidth;
   const h = menu.offsetHeight;
@@ -887,7 +893,12 @@ document.addEventListener(
   true,
 );
 window.addEventListener('blur', closeMenu);
-window.addEventListener('resize', () => !touch && closeMenu());
+// 画面の大きさが変わったら閉じる（iPad の回転など。スマホは文字入力のキーボードでも高さが変わるので、幅が変わったときだけ）
+let lastWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (!touch || window.innerWidth !== lastWidth) closeMenu();
+  lastWidth = window.innerWidth;
+});
 
 // ===== キーボード（PC） =====
 window.addEventListener('keydown', (e) => {
