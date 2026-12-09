@@ -153,7 +153,11 @@ export class Board {
 
   previewView(x, y, scale) {
     scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
-    if (!this._preview) this._previewFrom = { x: this.stage.x(), y: this.stage.y(), scale: this.scale };
+    if (!this._preview) {
+      this._previewFrom = { x: this.stage.x(), y: this.stage.y(), scale: this.scale };
+      // 動かしている間は、Konva が指の動きのたびに行う当たり判定（画面の色を読み出すので重い）を止める
+      this.uiLayer.listening(false);
+    }
     this._preview = { x, y, scale };
     const el = this.stage.content;
     el.style.transform = this._previewTransform(x, y, scale);
@@ -210,6 +214,7 @@ export class Board {
     if (!this._preview) return;
     const { x, y, scale } = this._preview;
     this._preview = null;
+    this.uiLayer.listening(true);
     this.setView(x, y, scale);
     this.stage.draw(); // 絵を外す前に、本当の表示で描き終えておく（ちらつかないように）
     const el = this.stage.content;
