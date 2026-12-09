@@ -16,6 +16,7 @@ export class Board {
   constructor(container, { touch }) {
     this.container = container;
     this.touch = touch;
+    this.locked = false; // ロック中か（setLocked で切り替える）
     // 全体表示のときに空けておく画面端の余白（スマホはツールバーの分を空ける）
     this.insets = touch ? { top: 16, right: 16, bottom: 110, left: 16 } : { top: 40, right: 40, bottom: 40, left: 40 };
 
@@ -257,10 +258,17 @@ export class Board {
   // ===== 選択 =====
 
   select(ids) {
-    const next = new Set(ids);
+    const next = new Set(this.locked ? [] : ids); // ロック中は選べない
     if (next.size === this.selected.size && [...next].every((id) => this.selected.has(id))) return;
     this.selected = next;
     this.tr.nodes(this.selectedNodes());
+    this.changed();
+  }
+
+  /** ロック：画像を選んだり動かしたりできなくする（キャンバスの移動とズームはできる） */
+  setLocked(v) {
+    this.locked = !!v;
+    if (this.locked) this.select([]);
     this.changed();
   }
 

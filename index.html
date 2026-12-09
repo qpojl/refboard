@@ -23,13 +23,19 @@
     <!-- ズーム倍率 -->
     <div id="zoom" class="zoom">100%</div>
 
+    <!-- ロック中の表示（押すと解除） -->
+    <button id="lock-badge" class="lock-badge" data-act="lock" hidden>
+      <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>ロック中
+    </button>
+
     <!-- 右クリックメニュー（PC） -->
     <div id="menu" class="menu" hidden>
-      <button data-act="add">画像を追加…</button>
+      <button data-act="add" data-edit>画像を追加…</button>
       <button data-act="copy" data-needs-selection>コピー<kbd>Ctrl+C</kbd></button>
-      <button data-act="paste">貼り付け<kbd>Ctrl+V</kbd></button>
+      <button data-act="paste" data-edit>貼り付け<kbd>Ctrl+V</kbd></button>
       <hr />
       <button data-act="fit">全体を表示</button>
+      <button data-act="lock"><span id="lock-label">キャンバスをロック</span><kbd>Ctrl+R</kbd></button>
       <button data-act="undo">元に戻す<kbd>Ctrl+Z</kbd></button>
       <button data-act="redo">やり直し<kbd>Ctrl+Shift+Z</kbd></button>
       <hr />
@@ -60,7 +66,7 @@
 
     <!-- スマホ：下のツールバー -->
     <nav class="toolbar touch-only">
-      <button data-act="add" class="accent">
+      <button data-act="add" class="accent" data-edit>
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>追加
       </button>
       <button data-act="fit">

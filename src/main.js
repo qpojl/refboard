@@ -87,8 +87,11 @@ function placeSelectionBar() {
 
 // ボタンが押せるかどうか・書き出しのお知らせの点を更新
 function updateButtons() {
-  for (const b of document.querySelectorAll('[data-act="undo"]')) b.disabled = !history.canUndo;
-  for (const b of document.querySelectorAll('[data-act="redo"]')) b.disabled = !history.canRedo;
+  applyLock();
+  const locked = !!meta.locked;
+  for (const b of document.querySelectorAll('[data-act="undo"]')) b.disabled = locked || !history.canUndo;
+  for (const b of document.querySelectorAll('[data-act="redo"]')) b.disabled = locked || !history.canRedo;
+  for (const b of document.querySelectorAll('[data-edit]')) b.disabled = locked;
   // 書き出してから変更があれば、スマホの「書き出し」ボタンに点を付けて保存を勧める
   const notExported = board.count > 0 && (!meta.exportedAt || meta.exportedAt < meta.updatedAt);
   $('export-badge').hidden = !notExported;
@@ -105,6 +108,28 @@ function updateDriveButtons() {
   $('drive-new-btn').hidden = !meta.driveId;
   $('drive-label').textContent = meta.driveId ? `上書き保存（${meta.driveName || 'Google Drive'}）` : 'Google Drive に保存';
   $('export-label').textContent = '保存';
+}
+
+// ===== ロック（PureRef の Lock canvas と同じ：画像は触れず、キャンバスの移動とズームだけできる） =====
+function applyLock() {
+  const locked = !!meta.locked;
+  if (board.locked !== locked) board.setLocked(locked);
+  document.body.classList.toggle('locked', locked);
+  $('lock-badge').hidden = !locked;
+  $('lock-label').textContent = locked ? 'ロックを解除' : 'キャンバスをロック';
+}
+function toggleLock() {
+  meta.locked = !meta.locked;
+  hidePastePop();
+  updateButtons();
+  saveSoon(0);
+  toast(meta.locked ? 'ロックしました（キャンバスの移動とズームだけできます）' : 'ロックを解除しました');
+}
+/** ロック中なら案内を出して true を返す（画像を変える操作の前に呼ぶ） */
+function lockedNotice() {
+  if (!meta.locked) return false;
+  toast(touch ? 'ロック中です。右下の「ロック中」を押すと解除できます' : 'ロック中です（Ctrl+R で解除）');
+  return true;
 }
 
 // ===== お知らせ =====
@@ -133,6 +158,7 @@ function firstTimeTip() {
 const pastePop = $('paste-pop');
 let pastePopAt = null;
 function showPastePop(p) {
+  if (meta.locked) return;
   pastePopAt = p;
   pastePop.hidden = false;
   const w = pastePop.offsetWidth;
@@ -283,6 +309,7 @@ async function restore() {
 
 // ===== 元に戻す・やり直し =====
 function undo() {
+  if (lockedNotice()) return;
   const s = history.undo();
   if (s) {
     board.restore(s);
@@ -290,6 +317,7 @@ function undo() {
   }
 }
 function redo() {
+  if (lockedNotice()) return;
   const s = history.redo();
   if (s) {
     board.restore(s);
@@ -304,6 +332,7 @@ function screenCenter() {
 
 async function addFiles(files, at = screenCenter()) {
   if (!files || files.length === 0) return;
+  if (lockedNotice()) return;
   const { added, skipped } = await addImageFiles(board, files, at);
   if (added === 0) toast('JPEG・PNG・WebP・GIF の画像を選んでください');
   else if (skipped > 0) toast(`${skipped} 件のファイルは追加できませんでした`);
@@ -337,6 +366,7 @@ async function copyImages() {
 
 /** 貼り付ける。このアプリでコピーした画像なら、元のファイルのまま並びも保って貼り付ける */
 async function pasteFiles(files, at) {
+  if (lockedNotice()) return;
   if (await isOwnCopy(files)) {
     await pasteOwnCopy(board, at);
     return;
@@ -356,6 +386,7 @@ window.addEventListener('paste', (e) => {
 
 // メニューの「貼り付け」：クリップボードを直接読む（ブラウザが許可を求めることがある）
 async function pasteFromMenu(at) {
+  if (lockedNotice()) return;
   let files;
   try {
     const items = await navigator.clipboard.read();
@@ -715,6 +746,9 @@ function run(act) {
     case 'fit':
       board.fit();
       break;
+    case 'lock':
+      toggleLock();
+      break;
     case 'undo':
       undo();
       break;
@@ -763,11 +797,11 @@ function run(act) {
   }
 }
 
-for (const btn of document.querySelectorAll('.toolbar button, .selbar button')) {
+for (const btn of document.querySelectorAll('.toolbar button, .selbar button, #lock-badge')) {
   btn.addEventListener('click', () => run(btn.dataset.act));
 }
 // ツールバー上の操作がキャンバスに伝わらないようにする
-for (const el of document.querySelectorAll('.toolbar, .selbar, .menu')) {
+for (const el of document.querySelectorAll('.toolbar, .selbar, .menu, .lock-badge')) {
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
@@ -825,6 +859,9 @@ window.addEventListener('keydown', (e) => {
   } else if (ctrl && isKey(e, 'C') && !e.shiftKey && !e.altKey && board.selected.size > 0) {
     e.preventDefault();
     copyImages();
+  } else if (ctrl && isKey(e, 'R') && !e.shiftKey && !e.altKey) {
+    e.preventDefault(); // ブラウザの再読み込みの代わりにロックの切り替え（PureRef と同じ）。再読み込みは F5 でできる
+    toggleLock();
   } else if (ctrl && isKey(e, 'S')) {
     e.preventDefault(); // ブラウザの「ページを保存」を出さない
     if (drive) saveToDrive();

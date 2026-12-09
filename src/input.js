@@ -4,6 +4,8 @@
 //        中ボタンドラッグ or Alt＋左ドラッグでキャンバス移動、ホイール or Z＋左ドラッグでズーム
 //        Ctrl＋Alt＋左ドラッグ or 選択枠の角で拡大縮小、Ctrl+A／↑↓／Delete
 //  スマホ：タップで選択、1本指ドラッグで移動・範囲選択、2本指でキャンバス移動、ピンチでズーム
+//        何もない所をダブルタップで「貼り付け」
+//  ロック中（PureRef の Lock canvas）：画像は選べず、左ドラッグ・1本指ドラッグでキャンバス移動
 //
 // 「action」は今行っている操作（pan＝キャンバス移動、zoom、move＝画像移動、scale＝拡大縮小、
 // marquee＝範囲選択、pinch＝2本指）を表す。
@@ -16,6 +18,8 @@ export function isKey(e, ch) {
 }
 
 const DRAG_THRESHOLD = 4; // これ以上動いたらドラッグとみなす（画面上の px）
+const DOUBLE_TAP_MS = 350; // ダブルタップとみなす間隔
+const DOUBLE_TAP_PX = 30; // ダブルタップとみなす距離
 
 export function setupInput(board, { onContextMenu, onEmptyTap }) {
   const el = board.container;
@@ -23,6 +27,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   let action = null;
   let zHeld = false;
   let lastMouse = null; // 貼り付け位置に使う
+  let lastTap = null; // 直前に何もない所をタップした時刻と位置（ダブルタップの判定用）
 
   const local = (e) => {
     const r = el.getBoundingClientRect();
@@ -65,6 +70,13 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     if (zHeld) {
       action = { type: 'zoom', start: p, startScale: board.scale };
       setCursor('zoom-in');
+      return;
+    }
+
+    // ロック中：左ドラッグ（スマホは1本指）でキャンバス移動だけ
+    if (board.locked) {
+      action = { type: 'pan', last: p };
+      setCursor('grabbing');
       return;
     }
 
@@ -186,8 +198,16 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     setCursor('');
     if (done?.type === 'move' && !done.moved && done.clickToSingle) board.select([done.id]);
     if (done?.type === 'marquee') board.hideMarquee();
-    // スマホで何もない所をタップした（動かさずに離した）とき
-    if (done?.type === 'marquee' && !done.moved && done.touch) onEmptyTap(done.startScreen);
+    // スマホで何もない所をダブルタップしたとき
+    if (done?.type === 'marquee' && !done.moved && done.touch) {
+      const now = performance.now();
+      if (lastTap && now - lastTap.time < DOUBLE_TAP_MS && dist(lastTap.p, done.startScreen) < DOUBLE_TAP_PX) {
+        lastTap = null;
+        onEmptyTap(done.startScreen);
+      } else {
+        lastTap = { time: now, p: done.startScreen };
+      }
+    }
     // 画像を動かした・大きさを変えたときは操作を確定（元に戻すの記録と自動保存）
     if ((done?.type === 'move' && done.moved) || done?.type === 'scale') board.commit();
     else board.changed();
@@ -272,7 +292,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     e.preventDefault();
     if (e.pointerType === 'touch' || board.touch) return; // スマホの長押しでは出さない
     const p = local(e);
-    const node = board.hitTest(p);
+    const node = board.locked ? null : board.hitTest(p);
     if (node && !board.selected.has(node.id())) board.select([node.id()]);
     onContextMenu(e.clientX, e.clientY);
   });
