@@ -8,6 +8,8 @@
 //   "images": [ { "id", "name", "type", "x", "y", "width", "height", "z", "data" }, ... ]
 // }
 
+import { t } from './i18n.js';
+
 export const FORMAT = 'refboard';
 export const FORMAT_VERSION = 1;
 export const FILE_EXT = '.json'; // 拡張子は未決。決まったらここを変える
@@ -90,10 +92,10 @@ export async function parseBoardFile(file) {
   try {
     json = JSON.parse(await file.text());
   } catch {
-    throw new Error('ボードファイルではないようです');
+    throw new Error(t('err.notBoard'));
   }
-  if (!json || json.format !== FORMAT || !Array.isArray(json.images)) throw new Error('ボードファイルではないようです');
-  if (json.version > FORMAT_VERSION) throw new Error('新しい版のアプリで作られたファイルです。ページを再読み込みしてから開いてください');
+  if (!json || json.format !== FORMAT || !Array.isArray(json.images)) throw new Error(t('err.notBoard'));
+  if (json.version > FORMAT_VERSION) throw new Error(t('err.newerVersion'));
 
   const images = [...json.images].sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
   const entries = [];
@@ -112,7 +114,7 @@ export async function parseBoardFile(file) {
   }
   const now = new Date().toISOString();
   return {
-    meta: { name: json.name || '無題のボード', createdAt: json.createdAt || now, updatedAt: json.updatedAt || now },
+    meta: { name: json.name || DEFAULT_NAME, createdAt: json.createdAt || now, updatedAt: json.updatedAt || now },
     view: json.view && Number.isFinite(json.view.scale) ? json.view : null,
     entries,
   };

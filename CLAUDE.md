@@ -17,7 +17,7 @@
 - 画像やボードは利用者の端末内（IndexedDB）とボードファイルだけに置き、外部サーバーに送らない
 - **画像は縮小・再圧縮しない**。追加したときの画質のまま保存・書き出しする（画質が最重要）
   - 表示が重い場合は、元画像を残したまま縮小表示用の軽い画像を別に持つ方法で対処する
-- 表示言語は日本語
+- 表示言語は英語（初期）と日本語。メニューの一番下の「日本語で表示／Show in English」で切り替える（ブラウザの localStorage 'lang' に覚える）
 - 対応環境：PC は Chrome・Edge・Safari・Firefox の最新版。スマホは iPhone の Safari、Android の Chrome の最新版
 
 ## 今回やること／やらないこと
@@ -89,7 +89,7 @@ PC の操作は PureRef 2.1 の初期設定のショートカットに合わせ�
 
 - `npm install` のあと `npm run dev` で開発用サーバーが起動（http://localhost:5173 、同じ Wi-Fi のスマホからは PC の IP アドレス:5173）
 - `npm run build` で公開用ファイルが `dist/` にできる（Cloudflare Pages はこれを公開する）
-- コードの分担：`src/board.js`（キャンバス・画像・選択・ズーム）、`src/input.js`（マウス・タッチ・キー操作）、`src/images.js`（画像ファイルの読み込み）、`src/history.js`（元に戻す）、`src/storage.js`（IndexedDB）、`src/boardfile.js`（書き出し・読み込み）、`src/main.js`（全体のつなぎ・メニュー・ツールバー）
+- コードの分担：`src/board.js`（キャンバス・画像・選択・ズーム）、`src/input.js`（マウス・タッチ・キー操作）、`src/images.js`（画像ファイルの読み込み）、`src/history.js`（元に戻す）、`src/storage.js`（IndexedDB）、`src/boardfile.js`（書き出し・読み込み）、`src/main.js`（全体のつなぎ・メニュー・ツールバー）、`src/i18n.js`（英語・日本語の辞書。画面の文字はすべてここから出す。HTML は data-i18n／data-i18n-html／data-i18n-aria、JS は t('キー')。文字を足すときは en と ja の両方に書く）
 - 進め方1・2は実装済み
 - 自動保存：画像の元ファイルは追加時に1回だけ IndexedDB（blobs）へ、配置と表示位置は変更のたびに（boards の 'current'）。使われない画像は起動時・新規・読み込み時に片付ける
 - 元に戻す：配置の記録（ID・位置・大きさ・重なり順）を積む方式。画像の元データは board.library に残すので削除も戻せる。新規ボード・読み込みで記録は消える

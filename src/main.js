@@ -6,6 +6,7 @@ import { History } from './history.js';
 import { getBoard, getBlob, putBoard, putBlobs, deleteUnusedBlobs, requestPersist } from './storage.js';
 import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy, ownCopyIsCurrent } from './clipboard.js';
 import { buildBoardFile, parseBoardFile, boardFileName, FILE_EXT, DEFAULT_NAME } from './boardfile.js';
+import { t, lang, locale, setLang, applyI18n } from './i18n.js';
 import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downloadFile, uploadBoard, renameFile, DriveError } from './drive.js';
 
 // スマホ・タブレット（指で操作する端末）かどうか
@@ -16,6 +17,7 @@ const drive = driveConfigured();
 document.body.classList.toggle('drive', drive);
 
 const $ = (id) => document.getElementById(id);
+applyI18n(); // 画面の文字を今の言語（最初は英語）にする
 const boardEl = $('board');
 const board = new Board(boardEl, { touch });
 const history = new History();
@@ -77,7 +79,10 @@ function updateButtons() {
   $('export-badge').hidden = !notExported;
   updateDriveButtons();
   // タブの名前にボードの名前を出す
-  document.title = meta.name && meta.name !== DEFAULT_NAME ? `${meta.name} - リファレンスボード` : 'リファレンスボード';
+  document.title = meta.name && meta.name !== DEFAULT_NAME ? `${meta.name} - ${t('appName')}` : t('appName');
+  $('save-btn').setAttribute('aria-label', t(drive ? 'tool.save' : 'tool.export'));
+  // 言語切り替えの項目は、切り替え先の言語で書く
+  menu.querySelector('[data-act="lang"]').lang = lang === 'en' ? 'ja' : 'en';
 }
 
 // Google Drive のボタンの表示（つながっているファイルがあれば「上書き保存（ファイル名）」）
@@ -86,8 +91,7 @@ function updateDriveButtons() {
   $('drive-btn').classList.remove('pc-only');
   $('drive-open-btn').hidden = false;
   $('drive-new-btn').hidden = !meta.driveId;
-  $('drive-label').textContent = meta.driveId ? `上書き保存（${meta.driveName || 'Google Drive'}）` : 'Google Drive に保存';
-  $('save-btn').setAttribute('aria-label', '保存');
+  $('drive-label').textContent = meta.driveId ? t('menu.driveOverwrite', { name: meta.driveName || 'Google Drive' }) : t('menu.driveSave');
 }
 
 // ===== ロック（PureRef の Lock canvas と同じ：画像は触れず、キャンバスの移動とズームだけできる） =====
@@ -96,18 +100,18 @@ function applyLock() {
   if (board.locked !== locked) board.setLocked(locked);
   document.body.classList.toggle('locked', locked);
   $('lock-badge').hidden = !locked;
-  $('lock-label').textContent = locked ? 'ロックを解除' : 'キャンバスをロック';
+  $('lock-label').textContent = t(locked ? 'menu.unlock' : 'menu.lock');
 }
 function toggleLock() {
   meta.locked = !meta.locked;
   updateButtons();
   saveSoon(0);
-  toast(meta.locked ? 'ロックしました（キャンバスの移動とズームだけできます）' : 'ロックを解除しました');
+  toast(t(meta.locked ? 'toast.lockOn' : 'toast.lockOff'));
 }
 /** ロック中なら案内を出して true を返す（画像を変える操作の前に呼ぶ） */
 function lockedNotice() {
   if (!meta.locked) return false;
-  toast(touch ? 'ロック中です。下の鍵のボタンで解除できます' : 'ロック中です（Ctrl+R で解除）');
+  toast(t(touch ? 'toast.lockedTouch' : 'toast.lockedPc'));
   return true;
 }
 
@@ -207,8 +211,8 @@ async function doSave() {
     saveErrorShown = false;
   } catch (e) {
     console.error('保存に失敗しました', e);
-    const why = e?.name === 'QuotaExceededError' ? '空き容量が足りません' : `原因：${e?.name || '不明'}`;
-    if (!saveErrorShown) toast(`ブラウザ内に保存できませんでした（${why}）。「書き出し」で保存してください`, 8000);
+    const why = e?.name === 'QuotaExceededError' ? t('toast.quota') : t('toast.cause', { name: e?.name || t('toast.unknown') });
+    if (!saveErrorShown) toast(t('toast.saveFailed', { why }), 8000);
     saveErrorShown = true;
   }
 }
@@ -235,7 +239,7 @@ async function restore() {
     saved = await getBoard();
   } catch (e) {
     console.error(e);
-    toast('ブラウザ内の保存を読み込めませんでした', 5000);
+    toast(t('toast.restoreFailed'), 5000);
   }
   if (saved) {
     meta = { ...newMeta(), ...saved.meta };
@@ -248,7 +252,7 @@ async function restore() {
     }
     const failed = await placeEntries(board, entries);
     for (const e of entries) savedBlobIds.add(e.id);
-    if (missing + failed > 0) toast(`${missing + failed} 枚の画像を復元できませんでした`, 5000);
+    if (missing + failed > 0) toast(t('toast.imagesNotRestored', { n: missing + failed }), 5000);
     const v = saved.view;
     if (v && Number.isFinite(v.scale)) board.setView(v.x, v.y, v.scale);
     else board.fit();
@@ -290,8 +294,8 @@ async function addFiles(files, at = screenCenter()) {
   if (!files || files.length === 0) return;
   if (lockedNotice()) return;
   const { added, skipped } = await addImageFiles(board, files, at);
-  if (added === 0) toast('JPEG・PNG・WebP・GIF の画像を選んでください');
-  else if (skipped > 0) toast(`${skipped} 件のファイルは追加できませんでした`);
+  if (added === 0) toast(t('toast.chooseImages'));
+  else if (skipped > 0) toast(t('toast.skipped', { n: skipped }));
 }
 
 fileInput.addEventListener('change', () => {
@@ -309,15 +313,15 @@ window.addEventListener('drop', (e) => {
   const files = [...(e.dataTransfer?.files || [])];
   if (files.length === 1 && files[0].name.toLowerCase().endsWith(FILE_EXT)) openBoardFile(files[0]);
   else if (files.length) addFiles(files, { x: e.clientX, y: e.clientY });
-  else toast('画像ファイルをドロップしてください（Web ページの画像は、いったん保存してから）');
+  else toast(t('toast.dropImages'));
 });
 
 // ===== コピー =====
 async function copyImages() {
   if (board.selected.size === 0) return;
   const { count, system } = await copySelection(board);
-  if (system) toast(count > 1 ? `${count} 枚をコピーしました（他のアプリには一番手前の1枚が貼り付けられます）` : 'コピーしました');
-  else toast('コピーしました（このブラウザでは、他のアプリへの貼り付けはできません）', 4000);
+  if (system) toast(count > 1 ? t('toast.copiedMany', { n: count }) : t('toast.copied'));
+  else toast(t('toast.copiedInternal'), 4000);
 }
 
 /** 貼り付ける。このアプリでコピーした画像なら、元のファイルのまま並びも保って貼り付ける */
@@ -328,7 +332,7 @@ async function pasteFiles(files, at) {
     return;
   }
   if (files.length) addFiles(files, at);
-  else toast('クリップボードに画像がありません');
+  else toast(t('toast.noClipboardImage'));
 }
 
 // 貼り付け Ctrl+V（PC）
@@ -354,14 +358,14 @@ async function pasteFromMenu(at, { fromTap = false } = {}) {
       const type = item.types.find((t) => t.startsWith('image/'));
       if (type) {
         const blob = await item.getType(type);
-        files.push(new File([blob], '貼り付け画像', { type: blob.type }));
+        files.push(new File([blob], t('pastedImage'), { type: blob.type }));
       }
     }
   } catch (e) {
     if (fromTap && e?.name === 'NotAllowedError') return; // 「ペースト」を押さずに閉じた
     // クリップボードを読めなくても、このアプリでコピーした画像があればそれを貼り付ける
     if (hasOwnCopy()) return pasteOwnCopy(board, at);
-    toast(touch ? 'クリップボードの画像を読み取れませんでした' : 'Ctrl+V で貼り付けてください');
+    toast(t(touch ? 'toast.clipboardReadFailed' : 'toast.useCtrlV'));
     return;
   }
   pasteFiles(files, at);
@@ -382,7 +386,7 @@ function download(file) {
 
 /** スマホの共有メニューを出す。共有できたら true、やめたら false */
 async function shareFile(file) {
-  return shareFiles([file], '書き出しの準備ができました。');
+  return shareFiles([file], t('dialog.exportReady'));
 }
 
 /** スマホの共有メニューで、複数のファイルをまとめて渡す。共有できない環境ではダウンロードする */
@@ -400,7 +404,7 @@ async function shareFiles(files, readyText) {
     // 準備に時間がかかると、ブラウザが「ボタンを押した直後ではない」として共有を止めることがある。
     // その場合はもう一度押してもらう
     hideToast();
-    if (!(await showDialog(readyText, '共有する'))) return false;
+    if (!(await showDialog(readyText, t('share')))) return false;
     try {
       await navigator.share({ files });
       return true;
@@ -418,7 +422,7 @@ async function shareFiles(files, readyText) {
 async function exportBoard(mode) {
   if (busy) return;
   if (board.count === 0) {
-    toast('ボードに画像がありません');
+    toast(t('toast.noImages'));
     return;
   }
   let handle = null;
@@ -428,7 +432,7 @@ async function exportBoard(mode) {
       try {
         handle = await window.showSaveFilePicker({
           suggestedName: boardFileName(meta),
-          types: [{ description: 'ボードファイル', accept: { 'application/json': [FILE_EXT] } }],
+          types: [{ description: t('boardFile'), accept: { 'application/json': [FILE_EXT] } }],
         });
       } catch (e) {
         if (e.name === 'AbortError') return;
@@ -436,13 +440,13 @@ async function exportBoard(mode) {
       }
     }
     if (!handle) {
-      toast('このブラウザでは保存先を選べないため、ダウンロードします。ダウンロードしたファイルを Google Drive に入れてください', 6000);
+      toast(t('toast.pickerUnsupported'), 6000);
       mode = 'download';
     }
   }
 
   busy = true;
-  toast('書き出しの準備中…', 0);
+  toast(t('toast.exporting'), 0);
   try {
     await saveNow();
     const file = await buildBoardFile(meta, { x: board.stage.x(), y: board.stage.y(), scale: board.scale }, board.snapshot(), board.library);
@@ -451,13 +455,13 @@ async function exportBoard(mode) {
       const w = await handle.createWritable();
       await w.write(file);
       await w.close();
-      toast('保存しました');
+      toast(t('toast.saved'));
     } else if (mode === 'share') {
       ok = await shareFile(file);
       hideToast();
     } else {
       download(file);
-      toast('ダウンロードしました');
+      toast(t('toast.downloaded'));
     }
     if (ok) {
       meta.exportedAt = new Date().toISOString();
@@ -466,7 +470,7 @@ async function exportBoard(mode) {
     }
   } catch (e) {
     console.error(e);
-    toast('書き出せませんでした', 5000);
+    toast(t('toast.exportFailed'), 5000);
   } finally {
     busy = false;
   }
@@ -482,7 +486,7 @@ function selectedOriginals() {
     const item = board.library.get(n.id());
     const type = item.blob.type;
     const exts = IMAGE_EXT[type] || [];
-    let base = (item.name || '画像').trim().replace(/[\\/:*?"<>|]/g, '_');
+    let base = (item.name || t('image')).trim().replace(/[\\/:*?"<>|]/g, '_');
     const lower = base.toLowerCase();
     let ext = exts.find((x) => lower.endsWith(x));
     if (ext) base = base.slice(0, -ext.length);
@@ -500,10 +504,10 @@ async function saveImages() {
   if (touch) {
     // 共有メニューの「画像を保存」で写真に、「"ファイル"に保存」でファイルに入れられる
     try {
-      await shareFiles(files, '画像の準備ができました。');
+      await shareFiles(files, t('dialog.imagesReady'));
     } catch (e) {
       console.error(e);
-      toast('画像を保存できませんでした', 5000);
+      toast(t('toast.imageSaveFailed'), 5000);
     }
     return;
   }
@@ -512,7 +516,7 @@ async function saveImages() {
     if (i) await new Promise((r) => setTimeout(r, 250));
     download(files[i]);
   }
-  toast(files.length > 1 ? `${files.length} 枚の画像を保存しました（元の画質のまま）` : '画像を保存しました（元の画質のまま）');
+  toast(files.length > 1 ? t('toast.imagesSaved', { n: files.length }) : t('toast.imageSaved'));
 }
 
 // ===== 読み込み =====
@@ -532,13 +536,13 @@ async function openBoardFile(file, driveFile = null) {
   const name = driveFile ? driveFile.name : file.name;
   if (board.count > 0) {
     const ok = await showDialog(
-      `今のボードを「${name}」で置き換えます。\n今のボードは消えます。残したい場合は、先に保存してください。`,
-      '読み込む',
+      t('dialog.replace', { name }),
+      t('load'),
     );
     if (!ok) return;
   }
   busy = true;
-  toast('読み込み中…', 0);
+  toast(t('toast.loading'), 0);
   try {
     if (driveFile) file = await downloadFile(driveFile.id, driveFile.name);
     const { meta: m, view, entries } = await parseBoardFile(file);
@@ -554,10 +558,10 @@ async function openBoardFile(file, driveFile = null) {
     history.reset(board.snapshot());
     await saveFresh();
     updateButtons();
-    toast(failed ? `読み込みました（${failed} 枚の画像は開けませんでした）` : '読み込みました');
+    toast(failed ? t('toast.loadedPartial', { n: failed }) : t('toast.loaded'));
   } catch (e) {
     console.error(e);
-    toast(e.message || '読み込めませんでした', 6000);
+    toast(e.message || t('toast.loadFailed'), 6000);
   } finally {
     busy = false;
   }
@@ -578,7 +582,7 @@ function driveFailed(e, fallback) {
 async function saveToDrive(asNew = false) {
   if (busy) return;
   if (board.count === 0) {
-    toast('ボードに画像がありません');
+    toast(t('toast.noImages'));
     return;
   }
   // 必要なら Google のログイン画面が出る（ボタンを押した直後に呼ぶ必要がある）。
@@ -588,13 +592,13 @@ async function saveToDrive(asNew = false) {
   try {
     account = await getToken(asNew || !meta.driveId ? { selectAccount: true } : { account: meta.driveAccount });
   } catch (e) {
-    driveFailed(e, 'Google にログインできませんでした');
+    driveFailed(e, t('toast.loginFailed'));
     return;
   }
   if (busy) return;
   busy = true;
   try {
-    toast('Google Drive に保存中…', 0);
+    toast(t('toast.driveSaving'), 0);
     let id = asNew ? null : meta.driveId;
     let created = false;
     if (id) {
@@ -606,25 +610,25 @@ async function saveToDrive(asNew = false) {
         // ほかの端末で先に保存されていた
         hideToast();
         const ok = await showDialog(
-          `Google Drive の「${info.name}」は、ほかの端末などで更新されています。\nこのボードで上書きすると、そちらの変更は消えます。`,
-          '上書きする',
+          t('dialog.driveConflict', { name: info.name }),
+          t('overwrite'),
         );
         if (!ok) return;
-        toast('Google Drive に保存中…', 0);
+        toast(t('toast.driveSaving'), 0);
       }
     }
     if (!id) {
       // 新しいファイルを作るときは、名前を決めてもらう（ログインの後に聞く：ログイン画面はボタンを押した直後でないと出せないため）
       hideToast();
       const value = await showDialog(
-        created ? 'Google Drive に元のファイルが見つからないため、新しく保存します。\nボードの名前' : 'Google Drive に保存します。\nボードの名前',
-        '保存',
+        t(created ? 'dialog.driveSaveMissing' : 'dialog.driveSaveNew'),
+        t('save'),
         { input: meta.name === DEFAULT_NAME ? '' : meta.name },
       );
       if (value === false) return;
       meta.name = value.trim() || DEFAULT_NAME;
       updateButtons();
-      toast('Google Drive に保存中…', 0);
+      toast(t('toast.driveSaving'), 0);
     }
     await saveNow();
     const file = await buildBoardFile(meta, { x: board.stage.x(), y: board.stage.y(), scale: board.scale }, board.snapshot(), board.library);
@@ -632,10 +636,10 @@ async function saveToDrive(asNew = false) {
     Object.assign(meta, { driveId: res.id, driveName: res.name, driveModified: res.modifiedTime, driveAccount: account, exportedAt: new Date().toISOString() });
     updateButtons();
     saveSoon(0);
-    if (id) toast('上書き保存しました');
-    else toast(`Google Drive${account ? `（${account}）` : ''}に「${res.name}」として保存しました`, 4000);
+    if (id) toast(t('toast.driveOverwritten'));
+    else toast(account ? t('toast.driveSavedAccount', { account, name: res.name }) : t('toast.driveSaved', { name: res.name }), 4000);
   } catch (e) {
-    driveFailed(e, 'Google Drive に保存できませんでした');
+    driveFailed(e, t('toast.driveSaveFailed'));
   } finally {
     busy = false;
   }
@@ -648,23 +652,23 @@ async function openFromDrive() {
   try {
     account = await getToken({ selectAccount: true }); // どのアカウントの Drive から開くか選んでもらう
   } catch (e) {
-    driveFailed(e, 'Google にログインできませんでした');
+    driveFailed(e, t('toast.loginFailed'));
     return;
   }
   if (busy) return;
   busy = true;
   try {
-    toast('Google Drive を確認中…', 0);
+    toast(t('toast.driveChecking'), 0);
     files = await listBoards();
     hideToast();
   } catch (e) {
-    driveFailed(e, 'Google Drive を開けませんでした');
+    driveFailed(e, t('toast.driveOpenFailed'));
     return;
   } finally {
     busy = false;
   }
   if (files.length === 0) {
-    toast(`${account ? `${account} の ` : ''}Google Drive に、このアプリで保存したボードがありません`, 5000);
+    toast(account ? t('toast.driveEmptyAccount', { account }) : t('toast.driveEmpty'), 5000);
     return;
   }
   const f = await pickDriveFile(files, account);
@@ -674,20 +678,20 @@ async function openFromDrive() {
 // ファイルの一覧から1つ選んでもらう。やめたら null
 let driveResolve = null;
 function pickDriveFile(files, account) {
-  $('drive-title').textContent = account ? `Google Drive から開く（${account}）` : 'Google Drive から開く';
+  $('drive-title').textContent = account ? t('drive.openTitleAccount', { account }) : t('drive.openTitle');
   const ul = $('drive-files');
   ul.replaceChildren();
-  const fmt = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' });
+  const fmt = new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' });
   for (const f of files) {
     const li = document.createElement('li');
     const btn = document.createElement('button');
     const name = document.createElement('span');
     name.className = 'name';
-    name.textContent = f.name + (f.id === meta.driveId ? '（今のボード）' : '');
+    name.textContent = f.name + (f.id === meta.driveId ? t('drive.current') : '');
     const info = document.createElement('span');
     info.className = 'info';
     const mb = Number(f.size || 0) / 1024 / 1024;
-    info.textContent = `${fmt.format(new Date(f.modifiedTime))}・${mb < 0.1 ? '0.1' : mb.toFixed(1)} MB`;
+    info.textContent = `${fmt.format(new Date(f.modifiedTime))} · ${mb < 0.1 ? '0.1' : mb.toFixed(1)} MB`;
     btn.append(name, info);
     btn.addEventListener('click', () => closeDrivePicker(f));
     li.append(btn);
@@ -712,8 +716,8 @@ $('drive-dialog').addEventListener('pointerdown', (e) => e.target === $('drive-d
 async function renameBoard() {
   if (busy) return;
   const current = meta.name === DEFAULT_NAME ? '' : meta.name;
-  const text = meta.driveId ? 'ボードの名前（Google Drive のファイル名も変わります）' : 'ボードの名前';
-  const value = await showDialog(text, '変更', { input: current });
+  const text = t(meta.driveId ? 'dialog.renameDrive' : 'dialog.rename');
+  const value = await showDialog(text, t('change'), { input: current });
   if (value === false) return;
   const name = value.trim() || DEFAULT_NAME;
   if (name === meta.name) return;
@@ -722,14 +726,14 @@ async function renameBoard() {
   updateButtons();
   saveSoon(0);
   if (!meta.driveId) {
-    toast('名前を変更しました');
+    toast(t('toast.renamed'));
     return;
   }
   // Drive のファイル名も変える
   try {
     await getToken({ account: meta.driveAccount });
   } catch (e) {
-    driveFailed(e, '名前は変わりましたが、Google Drive のファイル名は変えられませんでした');
+    driveFailed(e, t('toast.renameDriveFailed'));
     return;
   }
   if (busy) return;
@@ -739,9 +743,9 @@ async function renameBoard() {
     Object.assign(meta, { driveName: res.name, driveModified: res.modifiedTime });
     updateButtons();
     saveSoon(0);
-    toast('名前を変更しました');
+    toast(t('toast.renamed'));
   } catch (e) {
-    driveFailed(e, '名前は変わりましたが、Google Drive のファイル名は変えられませんでした');
+    driveFailed(e, t('toast.renameDriveFailed'));
   } finally {
     busy = false;
   }
@@ -750,7 +754,7 @@ async function renameBoard() {
 // ===== 新規ボード =====
 async function newBoard() {
   if (board.count > 0) {
-    const ok = await showDialog('今のボードを空にして、新しいボードを始めます。\nこの操作は元に戻せません。残したい場合は、先に書き出してください。', '空にする');
+    const ok = await showDialog(t('dialog.newBoard'), t('clear'));
     if (!ok) return;
   }
   board.clear();
@@ -824,6 +828,11 @@ function run(act) {
       break;
     case 'drive-open':
       openFromDrive();
+      break;
+    case 'lang': // 表示言語の切り替え（英語 ⇔ 日本語）
+      setLang(lang === 'en' ? 'ja' : 'en');
+      updateButtons();
+      board.changed();
       break;
     case 'privacy':
       window.open('/privacy', '_blank', 'noopener');

@@ -1,6 +1,8 @@
 // 画像ファイルを読み込んでボードに置く。
 // 画質を守るため、元のファイル（Blob）はそのまま持ち、縮小や再圧縮はしない。
 
+import { t } from './i18n.js';
+
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 /** 画像ファイルを表示できる形にする */
@@ -50,7 +52,7 @@ export async function addImageFiles(board, files, at) {
     nodes.push(
       board.addImage({
         blob: d.file,
-        name: d.file.name || '貼り付け画像',
+        name: d.file.name || t('pastedImage'),
         image: d.image,
         url: d.url,
         width: d.width,

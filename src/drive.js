@@ -5,6 +5,8 @@
 // ・ログインには Google の公式の仕組み（Google Identity Services）を使う。パスワードはこのアプリには一切渡らない
 
 // Google Cloud で作った「OAuth クライアント ID」。公開しても問題ない値（パスワードではない）
+import { t } from './i18n.js';
+
 const CLIENT_ID = '782019342789-mr6886im6q6vpe36jc3nf70tl0d8uu2t.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const API = 'https://www.googleapis.com/drive/v3';
@@ -33,7 +35,7 @@ export function preloadDrive() {
     s.onload = resolve;
     s.onerror = () => {
       gisPromise = null;
-      reject(new Error('Google のログイン部品を読み込めませんでした'));
+      reject(new Error(t('err.gisLoad')));
     };
     document.head.appendChild(s);
   });
@@ -57,7 +59,7 @@ export function getToken({ selectAccount = false, account = '' } = {}) {
     const oauth2 = window.google?.accounts?.oauth2;
     if (!oauth2) {
       preloadDrive();
-      reject(new DriveError('not-ready', 'Google の準備中です。少し待ってから、もう一度押してください'));
+      reject(new DriveError('not-ready', t('err.notReady')));
       return;
     }
     if (!tokenClient) tokenClient = oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {} });
@@ -71,7 +73,7 @@ export function getToken({ selectAccount = false, account = '' } = {}) {
     tokenClient.callback = async (res) => {
       done();
       if (res.error) {
-        reject(new DriveError('auth', 'Google にログインできませんでした'));
+        reject(new DriveError('auth', t('err.login')));
         return;
       }
       token = res.access_token;
@@ -82,7 +84,7 @@ export function getToken({ selectAccount = false, account = '' } = {}) {
     tokenClient.error_callback = (err) => {
       done();
       // 画面を閉じただけなら、お知らせは出さない
-      reject(err?.type === 'popup_closed' ? new DriveError('cancel', '') : new DriveError('auth', 'Google のログイン画面を開けませんでした'));
+      reject(err?.type === 'popup_closed' ? new DriveError('cancel', '') : new DriveError('auth', t('err.loginPopup')));
     };
     // select_account：アカウントを選ぶ画面を出す。login_hint：そのアカウントを自動で選ぶ
     tokenClient.requestAccessToken(selectAccount ? { prompt: 'select_account' } : { prompt: '', login_hint: account || undefined });
@@ -111,10 +113,10 @@ async function api(url, options = {}) {
   const res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) } });
   if (res.status === 401) {
     token = null; // 合鍵の期限切れ。次に押したときに取り直す
-    throw new DriveError('auth', 'Google のログインの期限が切れました。もう一度押してください');
+    throw new DriveError('auth', t('err.expired'));
   }
-  if (res.status === 404) throw new DriveError('not-found', 'Google Drive にファイルが見つかりません');
-  if (!res.ok) throw new DriveError('http', `Google Drive とのやり取りに失敗しました（${res.status}）`);
+  if (res.status === 404) throw new DriveError('not-found', t('err.notFound'));
+  if (!res.ok) throw new DriveError('http', t('err.http', { status: res.status }));
   return res;
 }
 
@@ -170,8 +172,8 @@ export async function uploadBoard(file, { id, name }) {
     body: JSON.stringify(metadata),
   });
   const location = init.headers.get('Location');
-  if (!location) throw new DriveError('http', 'Google Drive への送り先を用意できませんでした');
+  if (!location) throw new DriveError('http', t('err.uploadPrepare'));
   const res = await fetch(location, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: file });
-  if (!res.ok) throw new DriveError('http', `Google Drive に送れませんでした（${res.status}）`);
+  if (!res.ok) throw new DriveError('http', t('err.upload', { status: res.status }));
   return res.json();
 }
