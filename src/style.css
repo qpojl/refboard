@@ -331,3 +331,46 @@ body.touch .menu kbd {
 .paste-pop:active {
   background: rgba(54, 55, 64, 0.9);
 }
+
+/* ===== Google Drive ===== */
+/* Ctrl+S は、Drive が使えるときは「Google Drive に保存」、使えないときは「書き出す」に付ける */
+body.drive kbd.no-drive,
+body:not(.drive) kbd.with-drive {
+  display: none;
+}
+#drive-label {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drive-files {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
+}
+.drive-files button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: 8px;
+}
+.drive-files button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.drive-files .name {
+  display: block;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drive-files .info {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-sub);
+}

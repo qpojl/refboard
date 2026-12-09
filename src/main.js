@@ -6,10 +6,14 @@ import { History } from './history.js';
 import { getBoard, getBlob, putBoard, putBlobs, deleteUnusedBlobs, requestPersist } from './storage.js';
 import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy } from './clipboard.js';
 import { buildBoardFile, parseBoardFile, exportFileName, FILE_EXT } from './boardfile.js';
+import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downloadFile, uploadBoard, DriveError } from './drive.js';
 
 // スマホ・タブレット（指で操作する端末）かどうか
 const touch = window.matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
+// Google Drive に直接保存できるか（クライアント ID が設定済みか）
+const drive = driveConfigured();
+document.body.classList.toggle('drive', drive);
 
 const $ = (id) => document.getElementById(id);
 const boardEl = $('board');
@@ -22,6 +26,7 @@ const menu = $('menu');
 const selbar = $('selbar');
 
 // ボードの情報（名前・作成日時・更新日時・最後に書き出した日時）
+// Google Drive に保存したボードは driveId（ファイルの ID）・driveName・driveModified（Drive 側の更新日時）も持つ
 const newMeta = () => {
   const now = new Date().toISOString();
   return { name: '無題のボード', createdAt: now, updatedAt: now, exportedAt: null };
@@ -87,6 +92,17 @@ function updateButtons() {
   // 書き出してから変更があれば、スマホの「書き出し」ボタンに点を付けて保存を勧める
   const notExported = board.count > 0 && (!meta.exportedAt || meta.exportedAt < meta.updatedAt);
   $('export-badge').hidden = !notExported;
+  updateDriveButtons();
+}
+
+// Google Drive のボタンの表示（つながっているファイルがあれば「上書き保存（ファイル名）」）
+function updateDriveButtons() {
+  if (!drive) return;
+  $('drive-btn').classList.remove('pc-only');
+  $('drive-open-btn').hidden = false;
+  $('drive-new-btn').hidden = !meta.driveId;
+  $('drive-label').textContent = meta.driveId ? `上書き保存（${meta.driveName || 'Google Drive'}）` : 'Google Drive に保存';
+  $('export-label').textContent = '保存';
 }
 
 // ===== お知らせ =====
@@ -449,11 +465,17 @@ boardInput.addEventListener('change', () => {
   if (f) openBoardFile(f);
 });
 
-async function openBoardFile(file) {
+/**
+ * ボードファイルを開く
+ * @param {File|null} file 端末のファイル。Google Drive から開くときは null にして driveFile を渡す
+ * @param {object} [driveFile] Google Drive のファイルの情報 { id, name, modifiedTime }
+ */
+async function openBoardFile(file, driveFile = null) {
   if (busy) return;
+  const name = driveFile ? driveFile.name : file.name;
   if (board.count > 0) {
     const ok = await showDialog(
-      `今のボードを「${file.name}」で置き換えます。\n今のボードは消えます。残したい場合は、先に書き出してください。`,
+      `今のボードを「${name}」で置き換えます。\n今のボードは消えます。残したい場合は、先に保存してください。`,
       '読み込む',
     );
     if (!ok) return;
@@ -461,10 +483,13 @@ async function openBoardFile(file) {
   busy = true;
   toast('読み込み中…', 0);
   try {
+    if (driveFile) file = await downloadFile(driveFile.id, driveFile.name);
     const { meta: m, view, entries } = await parseBoardFile(file);
     board.clear();
     const failed = await placeEntries(board, entries);
     meta = { ...m, exportedAt: m.updatedAt }; // ファイルから開いた直後は、書き出し済みと同じ状態
+    // Drive から開いたら、そのファイルとつなげる（次の保存で上書きする）
+    if (driveFile) Object.assign(meta, { driveId: driveFile.id, driveName: driveFile.name, driveModified: driveFile.modifiedTime });
     if (view) board.setView(view.x, view.y, view.scale);
     else board.fit();
     // 開いた端末の画面サイズが違っても見えるように、画像が画面外なら全体表示にする
@@ -480,6 +505,120 @@ async function openBoardFile(file) {
     busy = false;
   }
 }
+
+// ===== Google Drive =====
+function driveFailed(e, fallback) {
+  console.error(e);
+  hideToast();
+  toast(e instanceof DriveError ? e.message : fallback, 6000);
+}
+
+/**
+ * Google Drive に保存する。つながっているファイルがあれば上書き、なければ新しく作る
+ * @param {boolean} asNew つながっているファイルがあっても、新しいファイルとして保存する
+ */
+async function saveToDrive(asNew = false) {
+  if (busy) return;
+  if (board.count === 0) {
+    toast('ボードに画像がありません');
+    return;
+  }
+  busy = true;
+  try {
+    await getToken(); // 必要なら Google のログイン画面が出る（ボタンを押した直後に呼ぶ必要がある）
+    toast('Google Drive に保存中…', 0);
+    let id = asNew ? null : meta.driveId;
+    let created = false;
+    if (id) {
+      const info = await getFileInfo(id);
+      if (!info) {
+        id = null; // Drive 側で消されていたら、新しく作る
+        created = true;
+      } else if (meta.driveModified && info.modifiedTime !== meta.driveModified) {
+        // ほかの端末で先に保存されていた
+        hideToast();
+        const ok = await showDialog(
+          `Google Drive の「${info.name}」は、ほかの端末などで更新されています。\nこのボードで上書きすると、そちらの変更は消えます。`,
+          '上書きする',
+        );
+        if (!ok) return;
+        toast('Google Drive に保存中…', 0);
+      }
+    }
+    await saveNow();
+    const file = await buildBoardFile(meta, { x: board.stage.x(), y: board.stage.y(), scale: board.scale }, board.snapshot(), board.library);
+    const res = await uploadBoard(file, { id, name: exportFileName() });
+    Object.assign(meta, { driveId: res.id, driveName: res.name, driveModified: res.modifiedTime, exportedAt: new Date().toISOString() });
+    updateButtons();
+    saveSoon(0);
+    if (id) toast('上書き保存しました');
+    else toast(created ? `元のファイルが見つからないため、「${res.name}」として保存しました` : `Google Drive に「${res.name}」として保存しました`, 4000);
+  } catch (e) {
+    driveFailed(e, 'Google Drive に保存できませんでした');
+  } finally {
+    busy = false;
+  }
+}
+
+/** Google Drive から開く：このアプリで保存したボードの一覧を出す */
+async function openFromDrive() {
+  if (busy) return;
+  busy = true;
+  let files;
+  try {
+    await getToken();
+    toast('Google Drive を確認中…', 0);
+    files = await listBoards();
+    hideToast();
+  } catch (e) {
+    driveFailed(e, 'Google Drive を開けませんでした');
+    return;
+  } finally {
+    busy = false;
+  }
+  if (files.length === 0) {
+    toast('Google Drive に、このアプリで保存したボードがありません', 4000);
+    return;
+  }
+  const f = await pickDriveFile(files);
+  if (f) openBoardFile(null, f);
+}
+
+// ファイルの一覧から1つ選んでもらう。やめたら null
+let driveResolve = null;
+function pickDriveFile(files) {
+  const ul = $('drive-files');
+  ul.replaceChildren();
+  const fmt = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' });
+  for (const f of files) {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = f.name + (f.id === meta.driveId ? '（今のボード）' : '');
+    const info = document.createElement('span');
+    info.className = 'info';
+    const mb = Number(f.size || 0) / 1024 / 1024;
+    info.textContent = `${fmt.format(new Date(f.modifiedTime))}・${mb < 0.1 ? '0.1' : mb.toFixed(1)} MB`;
+    btn.append(name, info);
+    btn.addEventListener('click', () => closeDrivePicker(f));
+    li.append(btn);
+    ul.append(li);
+  }
+  $('drive-dialog').hidden = false;
+  document.body.classList.add('modal');
+  closeMenu();
+  return new Promise((resolve) => (driveResolve = resolve));
+}
+function closeDrivePicker(result) {
+  $('drive-dialog').hidden = true;
+  document.body.classList.remove('modal');
+  const r = driveResolve;
+  driveResolve = null;
+  r?.(result);
+}
+$('drive-cancel').addEventListener('click', () => closeDrivePicker(null));
+$('drive-dialog').addEventListener('pointerdown', (e) => e.target === $('drive-dialog') && closeDrivePicker(null));
 
 // ===== 新規ボード =====
 async function newBoard() {
@@ -536,8 +675,19 @@ function run(act) {
     case 'export':
       exportBoard(touch ? 'share' : 'download');
       break;
+    case 'save': // スマホのツールバーの「書き出し／保存」
+      if (drive) saveToDrive();
+      else exportBoard('share');
+      break;
     case 'drive':
-      exportBoard('drive');
+      if (drive) saveToDrive();
+      else exportBoard('drive'); // 保存先を選ぶ画面で、パソコン版 Google Drive のフォルダを選ぶ方式
+      break;
+    case 'drive-new':
+      saveToDrive(true);
+      break;
+    case 'drive-open':
+      openFromDrive();
       break;
     case 'more':
       if (menu.hidden) openMenu();
@@ -591,6 +741,10 @@ window.addEventListener('resize', () => !touch && closeMenu());
 // ===== キーボード（PC） =====
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
+  if (!$('drive-dialog').hidden) {
+    if (e.key === 'Escape') closeDrivePicker(null);
+    return;
+  }
   if (!$('dialog').hidden) {
     if (e.key === 'Escape') closeDialog(false);
     if (e.key === 'Enter') closeDialog(true);
@@ -606,7 +760,8 @@ window.addEventListener('keydown', (e) => {
     copyImages();
   } else if (ctrl && isKey(e, 'S')) {
     e.preventDefault(); // ブラウザの「ページを保存」を出さない
-    exportBoard('download');
+    if (drive) saveToDrive();
+    else exportBoard('download');
   } else if (e.key === 'Escape') {
     closeMenu();
   }
@@ -618,3 +773,4 @@ const input = setupInput(board, {
 });
 
 restore();
+preloadDrive()?.catch(console.warn);

@@ -40,9 +40,11 @@
       <button data-act="new">新規ボード</button>
       <button data-act="open">ボードを読み込む…</button>
       <button data-act="export">
-        <span>書き出す<span class="pc-only">（ダウンロード）</span><span class="touch-only">（共有）</span></span><kbd>Ctrl+S</kbd>
+        <span>書き出す<span class="pc-only">（ダウンロード）</span><span class="touch-only">（共有）</span></span><kbd class="no-drive">Ctrl+S</kbd>
       </button>
-      <button data-act="drive" class="pc-only">Google Drive に保存</button>
+      <button data-act="drive" id="drive-btn" class="pc-only"><span id="drive-label">Google Drive に保存</span><kbd class="with-drive">Ctrl+S</kbd></button>
+      <button data-act="drive-new" id="drive-new-btn" hidden>Google Drive に新しく保存</button>
+      <button data-act="drive-open" id="drive-open-btn" hidden>Google Drive から開く…</button>
     </div>
 
     <!-- スマホ：選択中の画像の上に出るボタン -->
@@ -66,9 +68,9 @@
       <button data-act="undo" disabled>
         <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3" /></svg>戻す
       </button>
-      <button data-act="export">
+      <button data-act="save">
         <span class="badge" id="export-badge" hidden></span>
-        <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7" /></svg>書き出し
+        <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7" /></svg><span id="export-label">書き出し</span>
       </button>
       <button data-act="more">
         <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>その他
@@ -88,6 +90,17 @@
         <div class="dialog-buttons">
           <button id="dialog-cancel">やめる</button>
           <button id="dialog-ok" class="primary">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Google Drive から開くファイルの一覧 -->
+    <div id="drive-dialog" class="dialog-backdrop" hidden>
+      <div class="dialog" role="dialog" aria-modal="true">
+        <p>Google Drive から開く</p>
+        <ul id="drive-files" class="drive-files"></ul>
+        <div class="dialog-buttons">
+          <button id="drive-cancel">やめる</button>
         </div>
       </div>
     </div>
