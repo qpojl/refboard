@@ -25,7 +25,7 @@ export async function decode(file) {
 }
 
 /**
- * 複数の画像ファイルを、画面上の点 at を中心に横一列に並べて追加する
+ * 複数の画像ファイルを、画面上の点 at を中心に格子状に並べて追加する
  * @returns {Promise<{added:number, skipped:number}>}
  */
 export async function addImageFiles(board, files, at) {
@@ -42,32 +42,77 @@ export async function addImageFiles(board, files, at) {
   }
   if (decoded.length === 0) return { added: 0, skipped };
 
-  // 元の大きさ（1ピクセル＝キャンバスの1単位）で並べる
+  // 元の大きさ（1ピクセル＝キャンバスの1単位）で、選んだ順に左上から並べる
   const gap = 20;
-  const totalW = decoded.reduce((s, d) => s + d.width, 0) + gap * (decoded.length - 1);
+  const aspect = board.stage.width() / board.visibleHeight();
+  const rows = layoutRows(decoded, gap, aspect);
+  const totalW = Math.max(...rows.map((r) => r.width));
+  const totalH = rows.reduce((s, r) => s + r.height, 0) + gap * (rows.length - 1);
   const center = board.toWorld(at);
-  let x = center.x - totalW / 2;
   const nodes = [];
-  for (const d of decoded) {
-    nodes.push(
-      board.addImage({
-        blob: d.file,
-        name: d.file.name || t('pastedImage'),
-        image: d.image,
-        url: d.url,
-        width: d.width,
-        height: d.height,
-        x,
-        y: center.y - d.height / 2,
-      }),
-    );
-    x += d.width + gap;
+  let y = center.y - totalH / 2;
+  for (const row of rows) {
+    let x = center.x - totalW / 2;
+    for (const d of row.items) {
+      nodes.push(
+        board.addImage({
+          blob: d.file,
+          name: d.file.name || t('pastedImage'),
+          image: d.image,
+          url: d.url,
+          width: d.width,
+          height: d.height,
+          x,
+          y: y + (row.height - d.height) / 2, // 行の中で上下中央にそろえる
+        }),
+      );
+      x += d.width + gap;
+    }
+    y += row.height + gap;
   }
   board.select(nodes.map((n) => n.id()));
   // 画面からはみ出すなら、追加した画像が見えるように表示を合わせる
   if (board.isOutOfView(nodes)) board.fit(nodes);
   board.commit();
   return { added: nodes.length, skipped };
+}
+
+/**
+ * 画像を何行かに分ける。1行の幅をいくつか試し、並べた全体の縦横比が画面にいちばん近いものを選ぶ
+ * （数枚で横に並べても画面に収まりやすいなら、横一列のまま）
+ */
+function layoutRows(items, gap, aspect) {
+  const widest = Math.max(...items.map((d) => d.width));
+  const full = items.reduce((s, d) => s + d.width, 0) + gap * (items.length - 1);
+  const tries = [];
+  const steps = 40;
+  for (let i = 0; i <= steps; i++) {
+    const target = widest * Math.pow(full / widest, i / steps);
+    const rows = splitRows(items, gap, target);
+    const w = Math.max(...rows.map((r) => r.width));
+    const h = rows.reduce((s, r) => s + r.height, 0) + gap * (rows.length - 1);
+    tries.push({ rows, score: Math.abs(Math.log(w / h / aspect)) });
+  }
+  // ほぼ同じくらい画面に合うなら、行の少ない（横に並ぶ）ほうを選ぶ
+  const min = Math.min(...tries.map((x) => x.score));
+  const ok = tries.filter((x) => x.score <= min + 0.1);
+  return ok.reduce((a, x) => (x.rows.length < a.rows.length ? x : a)).rows;
+}
+
+/** 1行の幅の目安 target を超えたら次の行へ送る */
+function splitRows(items, gap, target) {
+  const rows = [];
+  let row = null;
+  for (const d of items) {
+    if (!row || (row.items.length > 0 && row.width + gap + d.width > target + 0.5)) {
+      row = { items: [], width: 0, height: 0 };
+      rows.push(row);
+    }
+    row.width += (row.items.length ? gap : 0) + d.width;
+    row.height = Math.max(row.height, d.height);
+    row.items.push(d);
+  }
+  return rows;
 }
 
 /**
