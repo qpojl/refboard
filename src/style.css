@@ -1,12 +1,12 @@
 /* ===== 色などの共通設定 ===== */
 :root {
-  --bg: #18181a;
+  --bg: #0e0e10;
   --accent: #4c8dff;
   /* メニュー・ツールバーなどの板：キャンバスより暗い黒 */
-  --panel: #0e0e10;
-  --panel-line: #26262b;
-  --panel-hover: #1e1e22;
-  --panel-glass: rgba(12, 12, 14, 0.8);
+  --panel: #060607;
+  --panel-line: #222226;
+  --panel-hover: #18181b;
+  --panel-glass: rgba(5, 5, 6, 0.8);
   --text: #e6e6ea;
   --text-sub: #8a8b92;
   --text-dim: #5c5d63;
@@ -256,7 +256,7 @@ body.touch .menu {
   overflow-y: auto;
   border-radius: 16px;
   font-size: 15px;
-  background: rgba(12, 12, 14, 0.95);
+  background: rgba(5, 5, 6, 0.95);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -375,7 +375,7 @@ body:not(.drive) kbd.with-drive {
   font: inherit;
   font-size: 16px; /* 16px 未満だと iPhone で入力時に画面が拡大される */
   color: var(--text);
-  background: #050506;
+  background: #000;
   border: 1px solid var(--panel-line);
   border-radius: 8px;
   outline: none;
