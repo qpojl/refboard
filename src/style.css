@@ -445,7 +445,7 @@ body:not(.drive) kbd.with-drive {
   body.touch .toolbar {
     position: absolute;
     bottom: auto;
-    top: calc(var(--vh, 100svh) + 120px + 1px - var(--safe-bottom)); /* 120px は main.js の TOP_EXTRA */
+    top: calc(var(--vh, 100svh) + 120px - 4px - var(--safe-bottom)); /* 下に 4px あける（iPhone の Chrome・Edge は検索バーがページのすぐ下にあり、0px だとくっつく） */ /* 120px は main.js の TOP_EXTRA */
     transform: translate(-50%, -100%);
   }
 }
