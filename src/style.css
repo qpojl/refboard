@@ -185,9 +185,9 @@ body:not(.has-selection) .tb-sel {
     opacity: 0;
   }
 }
-/* 選んでいる間は 7 個並ぶので、1 個ずつを少し細くしてスマホの幅に収める */
+/* 選んでいる間は 8 個並ぶので、1 個ずつを細くしてスマホの幅に収める */
 body.has-selection .toolbar button {
-  width: 44px;
+  width: 40px;
 }
 .toolbar button {
   display: flex;

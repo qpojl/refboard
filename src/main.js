@@ -100,7 +100,7 @@ function placeSelectionBar() {
   const has = board.selected.size > 0;
   document.body.classList.toggle('has-selection', has || keepSelectionBar);
   for (const b of document.querySelectorAll('.tb-sel [data-act]')) {
-    if (b.dataset.act !== 'undo' && b.dataset.act !== 'deselect') b.disabled = !has;
+    if (!['undo', 'deselect', 'paste'].includes(b.dataset.act)) b.disabled = !has;
   }
 }
 
