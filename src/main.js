@@ -918,7 +918,6 @@ for (const btn of document.querySelectorAll('.toolbar button, #lock-badge')) {
 // 選択用の中身の、横にスクロールできる部分。続きがあると分かるように：
 // (1) 右端のボタンが半分だけ見える幅にする　(2) 最初の数回だけ、出たときに少し右へ動かして戻す
 const selScroll = document.querySelector('.tb-scroll');
-let nudged = false; // ページを開いてから1回だけ（再読み込みでまた出る）
 function fitSelectionScroll() {
   selScroll.style.width = '';
   const buttons = selScroll.querySelectorAll('button');
@@ -934,8 +933,7 @@ function fitSelectionScroll() {
 function onSelectionBarShown() {
   selScroll.scrollLeft = 0;
   fitSelectionScroll();
-  if (nudged || selScroll.scrollWidth <= selScroll.clientWidth + 1) return;
-  nudged = true;
+  if (selScroll.scrollWidth <= selScroll.clientWidth + 1) return;
   // 一番右の項目が見える位置から、一番左へスクロールして戻る動き（すぐ動き出し、なめらかに減速して止まる）
   const max = selScroll.scrollWidth - selScroll.clientWidth;
   selScroll.scrollLeft = max;
