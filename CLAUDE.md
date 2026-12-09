@@ -95,6 +95,7 @@ PC の操作は PureRef 2.1 の初期設定のショートカットに合わせ�
 - 元に戻す：配置の記録（ID・位置・大きさ・重なり順）を積む方式。画像の元データは board.library に残すので削除も戻せる。新規ボード・読み込みで記録は消える
 - ボードファイル：拡張子は仮に `.json`（`boardfile.js` の FILE_EXT）。ファイル名は `refboard_日付_時刻.json`
 - Google Drive への直接保存（`src/drive.js`）：Google Drive API をブラウザから直接呼ぶ。権限は drive.file（このアプリで作った・開いたファイルだけ）。ログインは Google Identity Services のトークン方式（ページを開き直すと、最初の保存時に Google の画面が一瞬出る）
+  - 新しいファイルとして保存するとき（初回・「新しく保存」）は名前を入力してもらう（Google のログインの後に聞く）
   - 保存したファイルの ID を meta.driveId に覚え、次から上書き。ほかの端末で更新されていたら確認を出す。「Google Drive から開く…」はこのアプリで保存したファイルの一覧（appProperties refboard=1）
   - ボードの名前：メニューの「名前を変更…」。ファイル名（書き出し・Drive）は「名前.json」、名前が「無題のボード」のままなら日付入り。Drive とつながっていれば Drive のファイル名も変える。タブの名前にも出す
   - Ctrl+S とスマホのツールバー「保存」は Drive への保存。メニューに「上書き保存（ファイル名）」「Google Drive に新しく保存」「Google Drive から開く…」

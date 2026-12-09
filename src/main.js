@@ -563,6 +563,19 @@ async function saveToDrive(asNew = false) {
         toast('Google Drive に保存中…', 0);
       }
     }
+    if (!id) {
+      // 新しいファイルを作るときは、名前を決めてもらう（ログインの後に聞く：ログイン画面はボタンを押した直後でないと出せないため）
+      hideToast();
+      const value = await showDialog(
+        created ? 'Google Drive に元のファイルが見つからないため、新しく保存します。\nボードの名前' : 'Google Drive に保存します。\nボードの名前',
+        '保存',
+        { input: meta.name === DEFAULT_NAME ? '' : meta.name },
+      );
+      if (value === false) return;
+      meta.name = value.trim() || DEFAULT_NAME;
+      updateButtons();
+      toast('Google Drive に保存中…', 0);
+    }
     await saveNow();
     const file = await buildBoardFile(meta, { x: board.stage.x(), y: board.stage.y(), scale: board.scale }, board.snapshot(), board.library);
     const res = await uploadBoard(file, { id, name: file.name });
@@ -570,7 +583,7 @@ async function saveToDrive(asNew = false) {
     updateButtons();
     saveSoon(0);
     if (id) toast('上書き保存しました');
-    else toast(created ? `元のファイルが見つからないため、「${res.name}」として保存しました` : `Google Drive に「${res.name}」として保存しました`, 4000);
+    else toast(`Google Drive に「${res.name}」として保存しました`, 4000);
   } catch (e) {
     driveFailed(e, 'Google Drive に保存できませんでした');
   } finally {
