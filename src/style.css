@@ -420,7 +420,7 @@ body:not(.drive) kbd.with-drive {
       left: 0;
       right: 0;
       bottom: auto;
-      height: 100lvh;
+      height: calc(100lvh + 80px); /* 100lvh だけだと画面の下の端まで少し届かないので、余分に伸ばす（はみ出た分は見えない） */
     }
   }
   body.touch #board {
@@ -429,7 +429,7 @@ body:not(.drive) kbd.with-drive {
     left: 0;
     right: 0;
     bottom: auto;
-    height: 100lvh;
+    height: calc(100lvh + 80px); /* 100lvh だけだと画面の下の端まで少し届かないので、余分に伸ばす（はみ出た分は見えない） */
   }
   /* ツールバーも固定（fixed）をやめてページの中身として置く。
      Safari は下の端に近い固定の部品（影を含む）をバーの一部とみなし、その色でバーを塗ってボードをバーの手前で切る。
