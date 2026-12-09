@@ -30,6 +30,10 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   let zHeld = false;
   let lastMouse = null; // 貼り付け位置に使う
   let lastTap = null; // 直前に何もない所をタップした時刻と位置（ダブルタップの判定用）
+  // ダブルタップした位置。指を離した瞬間ではなく、タップが完了（click）してから貼り付けを呼ぶ。
+  // 指を離した瞬間に iPhone の「ペースト」を出すと、iOS のタップの処理が終わっておらず、
+  // 何もない所をタップしても「ペースト」が閉じなくなり、操作を一切受け付けなくなるため
+  let pendingTap = null;
 
   const local = (e) => {
     const r = el.getBoundingClientRect();
@@ -40,6 +44,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   // ----- 押したとき -----
   el.addEventListener('pointerdown', (e) => {
     const p = local(e);
+    pendingTap = null;
     // 他に触れている指がない（ブラウザが「最初の指」と判断した）のに、前の指の記録が残っている場合は捨てる。
     // iPhone・iPad の「ペースト」の表示中などは、指を離したことがページに届かないことがあり、
     // 記録が残ったままだと、次の1本指が2本目の指（ピンチ）扱いになり、ピンチも3本指扱いで効かなくなる
@@ -232,7 +237,14 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
       const now = performance.now();
       if (lastTap && now - lastTap.time < DOUBLE_TAP_MS && dist(lastTap.p, done.startScreen) < DOUBLE_TAP_PX) {
         lastTap = null;
-        onEmptyTap(done.startScreen);
+        const tap = { p: done.startScreen, time: now };
+        pendingTap = tap;
+        // 念のため：タップの完了（click）が来ないブラウザでも貼り付けが効くように、少し待ってから呼ぶ
+        setTimeout(() => {
+          if (pendingTap !== tap) return;
+          pendingTap = null;
+          onEmptyTap(tap.p);
+        }, 500);
       } else {
         lastTap = { time: now, p: done.startScreen };
       }
@@ -243,6 +255,12 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   };
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
+  // ダブルタップのタップが完了したら貼り付ける（上の pendingTap の説明を参照）
+  el.addEventListener('click', () => {
+    const tap = pendingTap;
+    pendingTap = null;
+    if (tap && performance.now() - tap.time < 1000) onEmptyTap(tap.p);
+  });
 
   // ドラッグが始まったか：少し動かしたら。スマホは触れてから少し待つ（ピンチの1本目の指で画像が動いたり選択が消えたりしないように）
   function dragStarted(p) {

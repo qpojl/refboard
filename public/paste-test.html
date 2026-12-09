@@ -70,7 +70,7 @@
     <main>
       <h1>ペーストの確認テスト</h1>
       <p>
-        1. 上の A〜E を順番に開く<br />
+        1. 上の A〜G を順番に開く<br />
         2. 青いボタンを押すと「ペースト」が出る<br />
         3. 「ペースト」は押さずに、画面の何もない所をタップする<br />
         4. 「ペースト」が消えて、下に「閉じた」と出れば OK
@@ -87,6 +87,8 @@
         C: '画面全体で指の動きを受け取る（pointer イベント）だけ',
         D: '画面全体で指の触れ始めを受け取る（touchstart、passive: false）だけ',
         E: 'B・C・D をすべて（今のアプリに近い）',
+        F: '普通のページだが、指を離した瞬間（pointerup）に読む',
+        G: 'E と同じ設定で、指を離した瞬間（pointerup）に読む（これまでのアプリと同じ）',
       };
       const v = new URLSearchParams(location.search).get('v') || 'A';
       const links = document.getElementById('links');
@@ -99,20 +101,21 @@
       }
       document.getElementById('desc').textContent = '今：' + v + '（' + VARIANTS[v] + '）';
 
-      if (v === 'B' || v === 'E') document.body.classList.add('ta-none');
-      if (v === 'C' || v === 'E') {
+      if (v === 'B' || v === 'E' || v === 'G') document.body.classList.add('ta-none');
+      if (v === 'C' || v === 'E' || v === 'G') {
         let n = 0;
         window.addEventListener('pointerdown', () => n++);
         window.addEventListener('pointermove', () => {});
         window.addEventListener('pointerup', () => {});
       }
-      if (v === 'D' || v === 'E') {
+      if (v === 'D' || v === 'E' || v === 'G') {
         document.addEventListener('touchstart', () => {}, { passive: false });
         document.addEventListener('touchmove', () => {}, { passive: false });
       }
 
       const status = document.getElementById('status');
-      document.getElementById('read').addEventListener('click', async () => {
+      const onUp = v === 'F' || v === 'G';
+      document.getElementById('read').addEventListener(onUp ? 'pointerup' : 'click', async () => {
         status.textContent = '「ペースト」を表示中… 何もない所をタップしてみてください';
         try {
           const items = await navigator.clipboard.read();
