@@ -120,7 +120,6 @@ function applyLock() {
 }
 function toggleLock() {
   meta.locked = !meta.locked;
-  hidePastePop();
   updateButtons();
   saveSoon(0);
   toast(meta.locked ? 'ロックしました（キャンバスの移動とズームだけできます）' : 'ロックを解除しました');
@@ -153,29 +152,6 @@ function firstTimeTip() {
   persistRequested = true;
   requestPersist();
 }
-
-// ===== スマホ：何もない所をタップしたときの「貼り付け」 =====
-const pastePop = $('paste-pop');
-let pastePopAt = null;
-function showPastePop(p) {
-  if (meta.locked) return;
-  pastePopAt = p;
-  pastePop.hidden = false;
-  const w = pastePop.offsetWidth;
-  const h = pastePop.offsetHeight;
-  pastePop.style.left = `${Math.min(Math.max(8, p.x - w / 2), window.innerWidth - w - 8)}px`;
-  pastePop.style.top = `${Math.max(8, p.y - h - 14)}px`;
-}
-function hidePastePop() {
-  pastePop.hidden = true;
-}
-pastePop.addEventListener('click', () => {
-  hidePastePop();
-  pasteFromMenu(pastePopAt || screenCenter());
-});
-// ほかの所を触ったら消す
-document.addEventListener('pointerdown', (e) => e.target !== pastePop && hidePastePop(), true);
-board.container.addEventListener('wheel', hidePastePop, { passive: true });
 
 // ===== 確認の画面 =====
 // showDialog('文章', 'はいのボタン名') → 押されたら true、やめたら false
@@ -385,7 +361,8 @@ window.addEventListener('paste', (e) => {
 });
 
 // メニューの「貼り付け」：クリップボードを直接読む（ブラウザが許可を求めることがある）
-async function pasteFromMenu(at) {
+// fromTap：スマホのダブルタップから。iPhone の「ペースト」を押さずに閉じたときは何もしない
+async function pasteFromMenu(at, { fromTap = false } = {}) {
   if (lockedNotice()) return;
   // このアプリでコピーしたばかりなら、クリップボードを読まずに貼り付ける（iPhone の「ペースト」の確認が出ない）
   if (ownCopyIsCurrent()) return pasteOwnCopy(board, at);
@@ -400,7 +377,8 @@ async function pasteFromMenu(at) {
         files.push(new File([blob], '貼り付け画像', { type: blob.type }));
       }
     }
-  } catch {
+  } catch (e) {
+    if (fromTap && e?.name === 'NotAllowedError') return; // 「ペースト」を押さずに閉じた
     // クリップボードを読めなくても、このアプリでコピーした画像があればそれを貼り付ける
     if (hasOwnCopy()) return pasteOwnCopy(board, at);
     toast(touch ? 'クリップボードの画像を読み取れませんでした' : 'Ctrl+V で貼り付けてください');
@@ -875,7 +853,8 @@ window.addEventListener('keydown', (e) => {
 
 const input = setupInput(board, {
   onContextMenu: openMenu,
-  onEmptyTap: showPastePop,
+  // スマホ：何もない所をダブルタップしたら、その位置に貼り付ける（ほかのアプリの画像は iPhone の「ペースト」を押してから）
+  onEmptyTap: (p) => pasteFromMenu(p, { fromTap: true }),
 });
 
 restore();
