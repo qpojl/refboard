@@ -127,6 +127,8 @@ export class Board {
   setView(x, y, scale) {
     this.stage.position({ x, y });
     this.stage.scale({ x: scale, y: scale });
+    // 選択枠を画像と同じタイミングで動かす（遅れると、ピンチ中に枠だけガタつく）
+    if (this.selected.size) this.tr.forceUpdate();
     this.changed();
   }
 

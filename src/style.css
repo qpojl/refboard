@@ -141,9 +141,10 @@ body.touch.has-selection .zoom {
   transform: translateX(-50%);
   width: max-content;
   display: flex;
-  /* 少し透かして、下の画像が見えるようにする。
-     後ろをぼかす効果（backdrop-filter）は、iPhone で選択中にピンチするとガタつく原因になるので使わない */
-  background: rgba(42, 43, 48, 0.85);
+  /* 少し透かして、下の画像が見えるようにする */
+  background: rgba(42, 43, 48, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);

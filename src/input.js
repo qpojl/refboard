@@ -18,6 +18,8 @@ export function isKey(e, ch) {
 }
 
 const DRAG_THRESHOLD = 4; // これ以上動いたらドラッグとみなす（画面上の px）
+// スマホ：触れてからこの時間は、画像の移動や範囲選択を始めない（2本目の指が来てピンチになるのを待つ）
+const TOUCH_WAIT_MS = 100;
 const DOUBLE_TAP_MS = 350; // ダブルタップとみなす間隔
 const DOUBLE_TAP_PX = 30; // ダブルタップとみなす距離
 
@@ -100,6 +102,8 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
       }
       action = {
         type: 'move',
+        touch: e.pointerType === 'touch',
+        startTime: performance.now(),
         id,
         startScreen: p,
         startWorld: board.toWorld(p),
@@ -109,10 +113,13 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
         origin: board.selectedNodes().map((n) => ({ n, x: n.x(), y: n.y() })),
       };
     } else {
+      // 何もない所：選択の解除は、範囲選択が始まったとき（動かしたとき）か、離したときに行う。
+      // すぐに解除すると、スマホでピンチを始めた瞬間（1本目の指が触れたとき）に選択枠が一瞬消えてガタつく
       const before = new Set(board.selected);
-      if (!e.shiftKey) board.select([]);
       action = {
         type: 'marquee',
+        clear: !e.shiftKey,
+        startTime: performance.now(),
         touch: e.pointerType === 'touch',
         startScreen: p,
         startWorld: board.toWorld(p),
@@ -146,7 +153,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
         break;
       }
       case 'move': {
-        if (!action.moved && dist(p, action.startScreen) < DRAG_THRESHOLD) return;
+        if (!action.moved && !dragStarted(p)) return;
         action.moved = true;
         setCursor('move');
         const w = board.toWorld(p);
@@ -171,8 +178,12 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
         break;
       }
       case 'marquee': {
-        if (!action.moved && dist(p, action.startScreen) < DRAG_THRESHOLD) return;
+        if (!action.moved && !dragStarted(p)) return;
         action.moved = true;
+        if (action.clear) {
+          action.clear = false;
+          board.select([]);
+        }
         const w = board.toWorld(p);
         board.showMarquee(action.startWorld, w);
         const ids = new Set(action.base);
@@ -198,6 +209,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     setCursor('');
     if (done?.type === 'move' && !done.moved && done.clickToSingle) board.select([done.id]);
     if (done?.type === 'marquee') board.hideMarquee();
+    if (done?.type === 'marquee' && done.clear) board.select([]); // 何もない所をタップ（クリック）した
     // スマホで何もない所をダブルタップしたとき
     if (done?.type === 'marquee' && !done.moved && done.touch) {
       const now = performance.now();
@@ -214,6 +226,12 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   };
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
+
+  // ドラッグが始まったか：少し動かしたら。スマホは触れてから少し待つ（ピンチの1本目の指で画像が動いたり選択が消えたりしないように）
+  function dragStarted(p) {
+    if (dist(p, action.startScreen) < DRAG_THRESHOLD) return false;
+    return !(action.touch && performance.now() - action.startTime < TOUCH_WAIT_MS);
+  }
 
   function cancelAction() {
     if (!action) return;
