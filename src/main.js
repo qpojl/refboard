@@ -12,9 +12,16 @@ import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downl
 // スマホ・タブレット（指で操作する端末）かどうか
 const touch = window.matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
-// スマホ：キャンバスがバーの裏まであるぶんページが少し縦に長いので、
+// スマホ：キャンバスを上下のバーの裏まで描くため、ページは縦に長く、上に TOP_EXTRA だけ余分に持たせてある。
+// その分だけ下にずらした位置で止めておく（上の余分が Safari の上のバーの裏に入って見える）。
 // 文字入力のキーボードなどでページがずれたら元の位置に戻す（ずれると指の位置と画像がずれる）
-if (touch) window.addEventListener('scroll', () => (window.scrollX || window.scrollY) && window.scrollTo(0, 0));
+const TOP_EXTRA = touch ? 120 : 0; // style.css の 120px と同じ
+const keepScroll = () => (window.scrollX || window.scrollY !== TOP_EXTRA) && window.scrollTo(0, TOP_EXTRA);
+if (touch) {
+  window.addEventListener('scroll', keepScroll);
+  window.addEventListener('resize', keepScroll);
+  keepScroll();
+}
 // スマホのツールバーはページの中身として置くので（style.css）、見えている画面の高さを CSS に渡す
 const setVh = () => document.documentElement.style.setProperty('--vh', `${window.innerHeight}px`);
 setVh();
@@ -292,7 +299,7 @@ function redo() {
 
 // ===== 画像の追加 =====
 function screenCenter() {
-  return { x: boardEl.clientWidth / 2, y: board.visibleHeight() / 2 };
+  return { x: boardEl.clientWidth / 2, y: board.visibleTop() + board.visibleHeight() / 2 };
 }
 
 async function addFiles(files, at = screenCenter()) {

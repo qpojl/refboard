@@ -420,7 +420,7 @@ body:not(.drive) kbd.with-drive {
       left: 0;
       right: 0;
       bottom: auto;
-      height: calc(100lvh + 80px); /* 100lvh だけだと画面の下の端まで少し届かないので、余分に伸ばす（はみ出た分は見えない） */
+      height: calc(100lvh + 80px + 120px); /* 100lvh だけだと画面の下の端まで少し届かないので 80px 余分に伸ばす。さらに上のバーの裏に描くぶん 120px（main.js の TOP_EXTRA。ページはこの分だけ下にずらして止めてある） */
     }
   }
   body.touch #board {
@@ -429,7 +429,7 @@ body:not(.drive) kbd.with-drive {
     left: 0;
     right: 0;
     bottom: auto;
-    height: calc(100lvh + 80px); /* 100lvh だけだと画面の下の端まで少し届かないので、余分に伸ばす（はみ出た分は見えない） */
+    height: calc(100lvh + 80px + 120px); /* 100lvh だけだと画面の下の端まで少し届かないので 80px 余分に伸ばす。さらに上のバーの裏に描くぶん 120px（main.js の TOP_EXTRA。ページはこの分だけ下にずらして止めてある） */
   }
   /* ツールバーも固定（fixed）をやめてページの中身として置く。
      Safari は下の端に近い固定の部品（影を含む）をバーの一部とみなし、その色でバーを塗ってボードをバーの手前で切る。
@@ -437,7 +437,7 @@ body:not(.drive) kbd.with-drive {
   body.touch .toolbar {
     position: absolute;
     bottom: auto;
-    top: calc(var(--vh, 100svh) - var(--safe-bottom));
+    top: calc(var(--vh, 100svh) + 120px - var(--safe-bottom)); /* 120px は main.js の TOP_EXTRA */
     transform: translate(-50%, -100%);
   }
 }

@@ -214,14 +214,19 @@ export class Board {
   }
 
   /** 指定した画像（省略時はすべて）が画面に収まるようにする */
+  /** キャンバスのうち、ブラウザのバーに隠れずに見えている範囲の上端（スマホは上のバーの裏にも描くため、ページを少し下げてある） */
+  visibleTop() {
+    return window.scrollY || 0;
+  }
+
   /** キャンバスのうち、ブラウザのバーに隠れずに見えている高さ（スマホはキャンバスがバーの裏まであるため） */
   visibleHeight() {
-    return Math.min(this.stage.height(), window.innerHeight);
+    return Math.min(this.stage.height() - this.visibleTop(), window.innerHeight);
   }
 
   fit(nodes = this.allNodes()) {
     if (nodes.length === 0) {
-      this.setView(this.stage.width() / 2, this.visibleHeight() / 2, 1);
+      this.setView(this.stage.width() / 2, this.visibleTop() + this.visibleHeight() / 2, 1);
       return;
     }
     const box = boundsOf(nodes);
@@ -230,15 +235,16 @@ export class Board {
     const availH = Math.max(1, this.visibleHeight() - top - bottom);
     const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min(availW / box.width, availH / box.height)));
     const x = left + availW / 2 - (box.x + box.width / 2) * scale;
-    const y = top + availH / 2 - (box.y + box.height / 2) * scale;
+    const y = this.visibleTop() + top + availH / 2 - (box.y + box.height / 2) * scale;
     this.setView(x, y, scale);
   }
 
   /** 画像が今の画面からはみ出しているか */
   isOutOfView(nodes) {
     const box = boundsOf(nodes);
-    const a = this.toWorld({ x: 0, y: 0 });
-    const b = this.toWorld({ x: this.stage.width(), y: this.visibleHeight() });
+    const vt = this.visibleTop();
+    const a = this.toWorld({ x: 0, y: vt });
+    const b = this.toWorld({ x: this.stage.width(), y: vt + this.visibleHeight() });
     return box.x < a.x || box.y < a.y || box.x + box.width > b.x || box.y + box.height > b.y;
   }
 
