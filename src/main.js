@@ -382,12 +382,17 @@ function download(file) {
 
 /** スマホの共有メニューを出す。共有できたら true、やめたら false */
 async function shareFile(file) {
-  if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
-    download(file);
+  return shareFiles([file], '書き出しの準備ができました。');
+}
+
+/** スマホの共有メニューで、複数のファイルをまとめて渡す。共有できない環境ではダウンロードする */
+async function shareFiles(files, readyText) {
+  if (!(navigator.canShare && navigator.canShare({ files }))) {
+    for (const f of files) download(f);
     return true;
   }
   try {
-    await navigator.share({ files: [file] });
+    await navigator.share({ files });
     return true;
   } catch (e) {
     if (e.name === 'AbortError') return false;
@@ -395,9 +400,9 @@ async function shareFile(file) {
     // 準備に時間がかかると、ブラウザが「ボタンを押した直後ではない」として共有を止めることがある。
     // その場合はもう一度押してもらう
     hideToast();
-    if (!(await showDialog('書き出しの準備ができました。', '共有する'))) return false;
+    if (!(await showDialog(readyText, '共有する'))) return false;
     try {
-      await navigator.share({ files: [file] });
+      await navigator.share({ files });
       return true;
     } catch (e2) {
       if (e2.name === 'AbortError') return false;
@@ -465,6 +470,49 @@ async function exportBoard(mode) {
   } finally {
     busy = false;
   }
+}
+
+// ===== 画像の保存（元のファイルのまま。縮小・再圧縮しないので劣化しない） =====
+const IMAGE_EXT = { 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'], 'image/webp': ['.webp'], 'image/gif': ['.gif'] };
+
+/** 選択中の画像の元ファイル（重なり順：奥から手前）。ファイル名には形式に合った拡張子を付け、同じ名前は (2) などで分ける */
+function selectedOriginals() {
+  const used = new Set();
+  return board.selectedNodes().map((n) => {
+    const item = board.library.get(n.id());
+    const type = item.blob.type;
+    const exts = IMAGE_EXT[type] || [];
+    let base = (item.name || '画像').trim().replace(/[\\/:*?"<>|]/g, '_');
+    const lower = base.toLowerCase();
+    let ext = exts.find((x) => lower.endsWith(x));
+    if (ext) base = base.slice(0, -ext.length);
+    else ext = exts[0] || '';
+    let name = base + ext;
+    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base} (${i})${ext}`;
+    used.add(name.toLowerCase());
+    return new File([item.blob], name, { type });
+  });
+}
+
+async function saveImages() {
+  if (board.selected.size === 0) return;
+  const files = selectedOriginals();
+  if (touch) {
+    // 共有メニューの「画像を保存」で写真に、「"ファイル"に保存」でファイルに入れられる
+    try {
+      await shareFiles(files, '画像の準備ができました。');
+    } catch (e) {
+      console.error(e);
+      toast('画像を保存できませんでした', 5000);
+    }
+    return;
+  }
+  // PC：1枚ずつダウンロード（続けてダウンロードすると、ブラウザが許可を求めることがある）
+  for (let i = 0; i < files.length; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 250));
+    download(files[i]);
+  }
+  toast(files.length > 1 ? `${files.length} 枚の画像を保存しました（元の画質のまま）` : '画像を保存しました（元の画質のまま）');
 }
 
 // ===== 読み込み =====
@@ -723,6 +771,9 @@ function run(act) {
       break;
     case 'copy':
       copyImages();
+      break;
+    case 'save-image':
+      saveImages();
       break;
     case 'paste':
       pasteFromMenu(menuAt || screenCenter());
