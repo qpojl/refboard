@@ -58,25 +58,11 @@ function touched() {
   firstTimeTip();
 }
 
-// スマホ：選択中の画像の上に「削除・手前へ・奥へ」を出す
+// スマホ：画像を選んでいる間だけ、下のツールバーのすぐ上に「削除・コピー・手前へ・奥へ」を出す（位置は CSS で固定）
 function placeSelectionBar() {
-  if (board.selected.size === 0) {
-    selbar.hidden = true;
-    return;
-  }
-  selbar.hidden = false;
-  const box = board.tr.getClientRect();
-  const w = selbar.offsetWidth;
-  const h = selbar.offsetHeight;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  let left = box.x + box.width / 2 - w / 2;
-  left = Math.min(Math.max(8, left), vw - w - 8);
-  let top = box.y - h - 10; // 選択枠の上
-  if (top < 8) top = box.y + box.height + 10; // 上に入らなければ下
-  top = Math.min(Math.max(8, top), vh - h - 110);
-  selbar.style.left = `${left}px`;
-  selbar.style.top = `${top}px`;
+  const show = board.selected.size > 0;
+  selbar.hidden = !show;
+  document.body.classList.toggle('has-selection', show);
 }
 
 // ボタンが押せるかどうか・書き出しのお知らせの点を更新

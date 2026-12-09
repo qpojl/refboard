@@ -83,6 +83,10 @@ body:not(.touch) .touch-only {
 body.touch .zoom {
   bottom: calc(96px + var(--safe-bottom));
 }
+/* 選択中のボタンが出ている間は、ズーム倍率をその上に逃がす */
+body.touch.has-selection .zoom {
+  bottom: calc(142px + var(--safe-bottom));
+}
 
 /* ===== 右クリックメニュー ===== */
 .menu {
@@ -131,6 +135,11 @@ body.touch .zoom {
 .selbar {
   position: fixed;
   z-index: 5;
+  /* 下のツールバーのすぐ上に固定（画像を追いかけて動かない） */
+  left: 50%;
+  bottom: calc(90px + var(--safe-bottom));
+  transform: translateX(-50%);
+  width: max-content;
   display: flex;
   /* 少し透かして、下の画像が見えるようにする */
   background: rgba(42, 43, 48, 0.72);
