@@ -4,7 +4,7 @@ import { setupInput, isKey } from './input.js';
 import { addImageFiles, placeEntries } from './images.js';
 import { History } from './history.js';
 import { getBoard, getBlob, putBoard, putBlobs, deleteUnusedBlobs, requestPersist } from './storage.js';
-import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy, ownCopyIsCurrent } from './clipboard.js';
+import { copySelection, isOwnCopy, pasteOwnCopy, hasOwnCopy } from './clipboard.js';
 import { buildBoardFile, parseBoardFile, boardFileName, FILE_EXT, DEFAULT_NAME } from './boardfile.js';
 import { t, lang, locale, setLang, applyI18n } from './i18n.js';
 import { driveConfigured, preloadDrive, getToken, listBoards, getFileInfo, downloadFile, uploadBoard, renameFile, DriveError } from './drive.js';
@@ -74,8 +74,15 @@ function touched() {
 }
 
 // スマホ・iPad：画像を選んでいる間は、下のツールバーの中身を選択用（削除・コピー・画像保存・手前へ・奥へ・戻す・解除）に入れ替える（CSS の has-selection）
+// 選択用の中身で「戻す」を押した後は、選んでいた画像がなくなっても選択用の中身のままにする（続けて「戻す」を押せるように）。
+// キャンバスに触れる・×を押すと元に戻る
+let keepSelectionBar = false;
 function placeSelectionBar() {
-  document.body.classList.toggle('has-selection', board.selected.size > 0);
+  const has = board.selected.size > 0;
+  document.body.classList.toggle('has-selection', has || keepSelectionBar);
+  for (const b of document.querySelectorAll('.tb-sel [data-act]')) {
+    if (b.dataset.act !== 'undo' && b.dataset.act !== 'deselect') b.disabled = !has;
+  }
 }
 
 // ボタンが押せるかどうか・書き出しのお知らせの点を更新
@@ -359,8 +366,6 @@ window.addEventListener('paste', (e) => {
 // fromTap：スマホのダブルタップから。iPhone の「ペースト」を押さずに閉じたときは何もしない
 async function pasteFromMenu(at, { fromTap = false } = {}) {
   if (lockedNotice()) return;
-  // このアプリでコピーしたばかりなら、クリップボードを読まずに貼り付ける（iPhone の「ペースト」の確認が出ない）
-  if (ownCopyIsCurrent()) return pasteOwnCopy(board, at);
   let files;
   try {
     const items = await navigator.clipboard.read();
@@ -785,7 +790,9 @@ function run(act) {
       fileInput.click();
       break;
     case 'deselect':
+      keepSelectionBar = false;
       board.select([]);
+      placeSelectionBar();
       break;
     case 'copy':
       copyImages();
@@ -859,8 +866,18 @@ function run(act) {
 }
 
 for (const btn of document.querySelectorAll('.toolbar button, #lock-badge')) {
-  btn.addEventListener('click', () => run(btn.dataset.act));
+  btn.addEventListener('click', () => {
+    if (btn.closest('.tb-sel') && btn.dataset.act === 'undo') keepSelectionBar = true;
+    run(btn.dataset.act);
+    if (touch) placeSelectionBar();
+  });
 }
+// キャンバスに触れたら、選択用の中身を出したままにするのをやめる
+boardEl.addEventListener('pointerdown', () => {
+  if (!keepSelectionBar) return;
+  keepSelectionBar = false;
+  placeSelectionBar();
+}, true);
 // ツールバー上の操作がキャンバスに伝わらないようにする
 for (const el of document.querySelectorAll('.toolbar, .menu, .lock-badge')) {
   el.addEventListener('pointerdown', (e) => e.stopPropagation());

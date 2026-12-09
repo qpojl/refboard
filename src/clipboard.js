@@ -49,7 +49,6 @@ export async function copySelection(board) {
   const top = board.library.get(nodes[nodes.length - 1].id());
   const img = top.image;
   internal = {
-    stayed: true, // コピーしてから、ほかのアプリに切り替えていないか
     entries,
     key: { width: img.naturalWidth || img.width, height: img.naturalHeight || img.height },
     systemOk: false,
@@ -102,20 +101,3 @@ export async function pasteOwnCopy(board, at) {
 export function hasOwnCopy() {
   return !!internal;
 }
-
-/**
- * このアプリでコピーしてから、ほかのアプリに切り替えていないか。
- * 切り替えていなければ、クリップボードの中身はこのアプリでコピーした画像のはずなので、
- * クリップボードを読まずに（iPhone の「ペースト」の確認を出さずに）貼り付けられる
- */
-export function ownCopyIsCurrent() {
-  return !!internal?.stayed;
-}
-const leftApp = () => {
-  if (internal) internal.stayed = false;
-};
-document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && leftApp());
-// iPad の Split View・Slide Over などでは、ほかのアプリを使ってもこのページは隠れない（visibilitychange が来ない）。
-// そのままだと、ほかのアプリでコピーした画像ではなく、前にこのアプリでコピーした画像を確認なしで貼ってしまった。
-// ほかのアプリに触れるとこのページはフォーカスを失う（blur）ので、それでも切り替えたとみなす
-window.addEventListener('blur', leftApp);
