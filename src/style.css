@@ -147,7 +147,7 @@ body:not(.touch) .touch-only {
   width: max-content;
   display: flex;
   /* 少し透かして、下の画像が見えるようにする */
-  background: var(--panel-glass);
+  background: rgba(5, 5, 6, 0.65); /* ツールバーと同じくらい透かす */
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
