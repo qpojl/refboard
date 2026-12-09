@@ -51,61 +51,6 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   // 何もない所をタップしても「ペースト」が閉じなくなり、操作を一切受け付けなくなるため
   let pendingTap = null;
 
-  // ----- 惰性（スマホ）：指を払って離したら、キャンバスが少し滑ってから止まる -----
-  // 指の動き（2本指は中点）を少し覚えておき、離したときの速さで滑らせる。滑っている間も描き直さない（previewView）
-  let track = []; // 最近の指の位置：{ t, x, y }
-  let glide = false; // 滑っている途中か
-  const trackPoint = (p) => {
-    const t = performance.now();
-    track.push({ t, x: p.x, y: p.y });
-    while (track.length > 2 && t - track[0].t > 100) track.shift();
-  };
-  /** 離したときの指の速さ（px/ms）。最後に動いてから少し止めていたら null */
-  const releaseVelocity = () => {
-    const now = performance.now();
-    const last = track[track.length - 1];
-    const first = track[0];
-    track = [];
-    if (!last || now - last.t > 60 || last.t - first.t < 10) return null;
-    const dt = last.t - first.t;
-    return { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt };
-  };
-  /** 速さ v で滑らせる。速さが小さければ何もしないで false を返す */
-  function startGlide(v) {
-    if (!v || Math.hypot(v.x, v.y) < 0.3) return false;
-    // iOS のスクロールと同じ減り方：1ミリ秒ごとに速さが 0.998 倍になる。止まるまでの道のりを先に計算し、
-    // 動かすのはブラウザのアニメーションに任せる（1コマずつ JS で描かないので、120Hz の画面ではその速さで動く）
-    const DECAY = 0.998;
-    const lnK = Math.log(DECAY);
-    const speed = Math.hypot(v.x, v.y);
-    const duration = Math.min(2500, Math.log(0.02 / speed) / lnK); // 速さが 0.02px/ms になるまで
-    const start = board.view();
-    const points = [];
-    const N = 48;
-    for (let i = 0; i <= N; i++) {
-      const t = (duration * i) / N;
-      const d = (Math.pow(DECAY, t) - 1) / lnK; // t ミリ秒で進む距離（速さ 1 のとき）
-      points.push({ x: start.x + v.x * d, y: start.y + v.y * d });
-    }
-    glide = true;
-    board.animatePreview(points, duration, () => {
-      glide = false;
-      board.endPreview();
-      board.changed();
-    });
-    return true;
-  }
-  /**
-   * 滑っているのを、その場で止める。keepPreview のときは描き直さず、仮の表示のまま続けて指で動かせるようにする
-   * （描き直しは元の画質の画像を描くので時間がかかり、その間に指が進んで、触れた瞬間に画面が飛んで見えるため）
-   */
-  function stopGlide(keepPreview) {
-    if (!glide) return;
-    glide = false;
-    if (keepPreview) board.stopPreviewAnimation();
-    else board.endPreview(); // 今見えている位置で止めて描き直す
-  }
-
   const local = (e) => {
     const r = el.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -116,8 +61,6 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   el.addEventListener('pointerdown', (e) => {
     const p = local(e);
     pendingTap = null;
-    // 滑っている途中で触れたら止める。ロック中の1本指（キャンバスを動かすだけ）なら描き直さずにそのまま動かす
-    stopGlide(board.locked && e.pointerType === 'touch' && pointers.size === 0);
     // 他に触れている指がない（ブラウザが「最初の指」と判断した）のに、前の指の記録が残っている場合は捨てる。
     // iPhone・iPad の「ペースト」の表示中などは、指を離したことがページに届かないことがあり、
     // 記録が残ったままだと、次の1本指が2本目の指（ピンチ）扱いになり、ピンチも3本指扱いで効かなくなる
@@ -163,8 +106,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     // ロック中：左ドラッグ（スマホは1本指）でキャンバス移動だけ
     if (board.locked) {
       action = { type: 'pan', last: p, touch: e.pointerType === 'touch' };
-      track = [];
-      setCursor('grabbing');
+        setCursor('grabbing');
       return;
     }
 
@@ -225,12 +167,9 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     if (!action) return;
 
     switch (action.type) {
-      case 'pinch': {
+      case 'pinch':
         updatePinch();
-        const [a, b] = [...pointers.values()];
-        if (a && b) trackPoint(midpoint(a, b));
         break;
-      }
       case 'pan':
         if (action.touch) {
           // スマホ（ロック中の1本指）：動かしている間は描き直さない
@@ -246,7 +185,6 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
           [dx, dy] = payDebt(action, dx, dy);
           const v = board.view();
           board.previewView(v.x + dx, v.y + dy, v.scale);
-          trackPoint(p);
         } else {
           board.panBy(p.x - action.last.x, p.y - action.last.y);
         }
@@ -308,7 +246,7 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
       // 指が1本でも離れたら2本指操作は終わり。残りの指は離されるまで何もしない
       if (pointers.size < 2) {
         action = pointers.size ? { type: 'wait' } : null;
-        if (!startGlide(releaseVelocity())) board.endPreview();
+        board.endPreview();
       }
       return;
     }
@@ -317,13 +255,11 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
     action = null;
     setCursor('');
     if (done?.type === 'pan' && done.touch && done.debt) {
-      // まだ追いついていない分を反映してから、滑らせる・描き直す
+      // まだ追いついていない分を反映してから描き直す
       const v = board.view();
       board.previewView(v.x + done.debt.x, v.y + done.debt.y, v.scale);
     }
-    if (done?.type === 'pan' && done.touch && startGlide(releaseVelocity())) {
-      // ロック中の1本指で払った：滑り終わるまで描き直さない
-    } else if (!glide) board.endPreview();
+    board.endPreview();
     if (done?.type === 'move' && !done.moved && done.clickToSingle) board.select([done.id]);
     if (done?.type === 'marquee') board.hideMarquee();
     if (done?.type === 'marquee' && done.clear) board.select([]); // 何もない所をタップ（クリック）した
@@ -402,7 +338,6 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   function startPinch() {
     const [a, b] = [...pointers.values()];
     const mid = midpoint(a, b);
-    track = [];
     action = { type: 'pinch', startDist: Math.max(1, dist(a, b)), startScale: board.scale, anchor: board.toWorld(mid) };
   }
   function updatePinch() {
