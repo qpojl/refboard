@@ -124,7 +124,7 @@ function placeSelectionBar() {
   document.body.classList.toggle('has-selection', has || keepSelectionBar);
   if (!wasShown && (has || keepSelectionBar)) onSelectionBarShown();
   for (const b of document.querySelectorAll('.tb-sel [data-act]')) {
-    if (!['undo', 'deselect', 'paste'].includes(b.dataset.act)) b.disabled = !has;
+    if (!['undo', 'redo', 'deselect', 'paste'].includes(b.dataset.act)) b.disabled = !has;
   }
 }
 
@@ -910,7 +910,7 @@ function run(act) {
 
 for (const btn of document.querySelectorAll('.toolbar button, #lock-badge')) {
   btn.addEventListener('click', () => {
-    if (btn.closest('.tb-sel') && btn.dataset.act === 'undo') keepSelectionBar = true;
+    if (btn.closest('.tb-sel') && (btn.dataset.act === 'undo' || btn.dataset.act === 'redo')) keepSelectionBar = true;
     run(btn.dataset.act);
     if (touch) placeSelectionBar();
   });
