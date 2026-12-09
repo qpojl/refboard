@@ -57,7 +57,8 @@ body:not(.touch) .touch-only {
 #board {
   position: fixed;
   inset: 0;
-  background-color: var(--bg);
+  /* 色はページ（body）の色で見せ、ここには塗らない。画面の上下の端に接する固定の部品に色があると、
+     iPhone の Safari がその色をバーの色として覚え、ボードをバーの裏に描かなくなるため */
 }
 
 /* ===== 画像がないときの案内 ===== */
@@ -410,6 +411,18 @@ body:not(.drive) kbd.with-drive {
    そのためキャンバスは固定にせず、ページの中身（absolute）として画面の一番下まで置く。
    ツールバーなどの部品は今までどおり固定で、バーの上に置く */
 @supports (height: 100lvh) {
+  /* JS が body に touch を付けるのを待たずに、最初の表示からこの置き方にする（再読み込みのとき、
+     JS より先に一瞬「固定」で描かれると、Safari がバーの裏に描かなくなるため） */
+  @media (pointer: coarse) {
+    #board {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: auto;
+      height: 100lvh;
+    }
+  }
   body.touch #board {
     position: absolute;
     top: 0;
