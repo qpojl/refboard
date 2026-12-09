@@ -128,7 +128,7 @@ body:not(.touch) .touch-only {
   z-index: 5;
   /* 下のツールバーのすぐ上に固定（画像を追いかけて動かない） */
   left: 50%;
-  bottom: calc(70px + var(--safe-bottom));
+  bottom: calc(66px + var(--safe-bottom));
   transform: translateX(-50%);
   width: max-content;
   display: flex;
@@ -165,7 +165,7 @@ body:not(.touch) .touch-only {
   z-index: 5;
   /* アイコンだけの細長い板を、画面下の中央に浮かせる */
   left: 50%;
-  bottom: calc(6px + var(--safe-bottom));
+  bottom: calc(2px + var(--safe-bottom));
   transform: translateX(-50%);
   display: flex;
   gap: 2px;
@@ -237,7 +237,7 @@ nav svg circle {
   pointer-events: none;
 }
 body.touch .toast {
-  bottom: calc(76px + var(--safe-bottom));
+  bottom: calc(72px + var(--safe-bottom));
 }
 
 /* ===== スマホ：「その他」で画面下から出るメニュー ===== */
@@ -245,9 +245,9 @@ body.touch .menu {
   left: 12px !important;
   right: 12px;
   top: auto !important;
-  bottom: calc(72px + var(--safe-bottom));
+  bottom: calc(68px + var(--safe-bottom));
   min-width: 0;
-  max-height: calc(100% - 112px - var(--safe-bottom));
+  max-height: calc(100% - 108px - var(--safe-bottom));
   overflow-y: auto;
   border-radius: 16px;
   font-size: 15px;
