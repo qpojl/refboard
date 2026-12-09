@@ -40,6 +40,13 @@ export function setupInput(board, { onContextMenu, onEmptyTap }) {
   // ----- 押したとき -----
   el.addEventListener('pointerdown', (e) => {
     const p = local(e);
+    // 他に触れている指がない（ブラウザが「最初の指」と判断した）のに、前の指の記録が残っている場合は捨てる。
+    // iPhone・iPad の「ペースト」の表示中などは、指を離したことがページに届かないことがあり、
+    // 記録が残ったままだと、次の1本指が2本目の指（ピンチ）扱いになり、ピンチも3本指扱いで効かなくなる
+    if (e.pointerType === 'touch' && e.isPrimary && pointers.size > 0) {
+      cancelAction();
+      pointers.clear();
+    }
     pointers.set(e.pointerId, p);
 
     // 2本目の指が来たら、それまでの操作を取り消して2本指操作に切り替える
