@@ -179,6 +179,9 @@ export class ImageSource {
   pick(needPx) {
     // 足りる中で一番小さい段（k が大きいほど小さい）
     let want = needPx > 0 ? Math.floor(Math.log2(this.longest / needPx)) : this.maxK;
+    // 大きく見ているとき（画面上で SMALL より大きいとき）は、1段大きい画像を使う。
+    // 1枚を画面に収めて全体を見るときも、元の画像（元の大きさの 1/4 より大きく映すとき）で見られるように
+    if (needPx > SMALL) want -= 1;
     want = Math.min(this.maxK, Math.max(0, want));
     if (this.levels[want]) {
       this._touch(want);
