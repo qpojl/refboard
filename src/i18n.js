@@ -58,7 +58,8 @@ const dict = {
     'tool.save': 'Save',
     'tool.more': 'More',
     locked: 'Locked',
-    unlockHint: 'Click to unlock (Ctrl+R)',
+    unlockHint: 'Locked. Click to unlock (Ctrl+R)',
+    unlockAria: 'Unlock canvas',
 
     // 確認の画面
     cancel: 'Cancel',
@@ -191,7 +192,8 @@ const dict = {
     'tool.save': '保存',
     'tool.more': 'その他',
     locked: 'ロック中',
-    unlockHint: 'クリックで解除（Ctrl+R）',
+    unlockHint: 'ロック中。クリックで解除（Ctrl+R）',
+    unlockAria: 'ロックを解除',
 
     cancel: 'やめる',
     ok: 'OK',

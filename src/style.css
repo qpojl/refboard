@@ -428,7 +428,7 @@ body:not(.drive) kbd.with-drive {
 body.locked #board {
   cursor: grab;
 }
-/* ロック中の表示（PC）：右下、ズーム倍率の上。スマホのツールバーと同じガラスの板と鍵のアイコン。押すと解除 */
+/* ロック中の表示（PC）：右下、ズーム倍率の上。スマホのツールバーと同じガラスの丸いボタンに青い鍵だけ。押すと解除 */
 .lock-badge {
   position: fixed;
   right: 12px;
@@ -436,12 +436,10 @@ body.locked #board {
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  width: 36px;
   height: 36px;
-  padding: 0 14px 0 11px;
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.82);
+  padding: 0;
   background: var(--panel-glass);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -450,11 +448,11 @@ body.locked #board {
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.35);
   transition: background-color 0.12s, transform 0.12s;
 }
+.lock-badge:active {
+  transform: scale(0.92);
+}
 .lock-badge:hover {
   background: rgba(30, 30, 34, 0.85);
-}
-.lock-badge:active {
-  transform: scale(0.96);
 }
 .lock-badge[hidden] {
   display: none;
