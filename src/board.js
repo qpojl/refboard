@@ -28,7 +28,8 @@ export class Board {
     // 指で動かすときは、この要素を CSS の transform で動かす（previewView）。
     // 動かし始めるたびに「別の層として扱う」準備をすると、ドラッグの最初の1コマが引っかかるので、最初から準備しておく
     this.stage.content.style.transformOrigin = '0 0';
-    this.stage.content.style.willChange = 'transform';
+    // 調査用：URL に ?wc=0 を付けると、この準備をしない（Safari のバーの裏にボードが描かれない原因の切り分け）
+    if (new URLSearchParams(location.search).get('wc') !== '0') this.stage.content.style.willChange = 'transform';
 
     // 画像を置く層。当たり判定は自前で計算するので Konva の判定は切って軽くする
     this.imageLayer = new Konva.Layer({ listening: false });
